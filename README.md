@@ -59,4 +59,4 @@ On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run i
   </picture>
 </p>
 
-motekey is an independent project, not affiliated with TCL, Google or any other brand mentioned here.
+<p align="center"><sub><i>motekey is an independent project, not affiliated with TCL, Google or any other brand mentioned here.</i></sub></p>
