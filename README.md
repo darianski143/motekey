@@ -53,7 +53,10 @@ On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run i
 ## Credits
 
 <p align="center">
-  <img src="assets/dev-interactive.svg#gh-dark-mode-only" alt="dev / interactive" width="320">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/dev-interactive.svg">
+    <img src="assets/dev-interactive-light.svg" alt="dev / interactive" width="340">
+  </picture>
 </p>
 
 <p align="center">Created by <a href="https://github.com/razandtim">razandtim</a>, built with Claude.</p>
