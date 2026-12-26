@@ -3,9 +3,9 @@
   <img src="assets/motekey-logo.svg" alt="motekey" width="420">
 </picture>
 
-**Hotkeys for your TV remote.** Motekey changes which app opens when you press the app buttons (Netflix, Prime Video, YouTube and so on) on a TCL Google TV remote.
+**Hotkeys for your TV remote.** Motekey changes which app opens when you press the app buttons (Netflix, Prime Video, YouTube and so on) on a (TCL) Google TV remote.
 
-Press Netflix, get Stremio. Press YouTube, get SmartTube. No root needed.
+Press TCL Channel, get Stremio. Press YouTube, get SmartTube. No root needed.
 
 ## Works with
 
@@ -16,7 +16,7 @@ Tested on one TV so far: **TCL 50C6K** (Android 14) with the **RC833A** Bluetoot
 | Netflix | 4062 |
 | Prime Video | 4099 |
 | YouTube | 190 |
-| Blue film icon | 4057 |
+| Media Player | 4057 |
 | TCL Channel | 4020 |
 | Disney+ | 4141 |
 
@@ -59,6 +59,4 @@ On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run i
   </picture>
 </p>
 
-<p align="center">Created by <a href="https://github.com/razandtim">razandtim</a>, built with Claude.</p>
-
-Motekey is an independent project, not affiliated with TCL, Google, Netflix or any other brand mentioned here.
+motekey is an independent project, not affiliated with TCL, Google or any other brand mentioned here.
