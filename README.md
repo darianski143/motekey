@@ -1,0 +1,53 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/motekey-logo-dark.svg">
+  <img src="assets/motekey-logo.svg" alt="motekey" width="420">
+</picture>
+
+**Hotkeys for your TV remote.** Motekey changes which app opens when you press the app buttons (Netflix, Prime Video, YouTube and so on) on a TCL Google TV remote.
+
+Press Netflix, get Stremio. Press YouTube, get SmartTube. No root needed.
+
+## Works with
+
+Tested on one TV so far: **TCL 50C6K** (Android 14) with the **RC833A** Bluetooth remote. Other TCL models may use the same button codes, but they are untested.
+
+| Button | Key code |
+|---|---|
+| Netflix | 4062 |
+| Prime Video | 4099 |
+| YouTube | 190 |
+| Blue film icon | 4057 |
+| TCL Channel | 4020 |
+| Disney+ | 4141 |
+
+## Install
+
+You need a Windows PC with `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)) on the same network as the TV.
+
+1. On the TV, open Settings > System > About and press OK 7 times on "Android TV OS build".
+2. In System > Developer options, turn on **Wireless debugging**, then pair the PC with `adb pair`.
+3. Download [`tools/install.ps1`](tools/install.ps1) and run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File install.ps1 -Adb "C:\path\to\adb.exe" -Tv "TV_IP:PORT"
+   ```
+
+4. In Motekey on the TV, pick a button, then the app it should open.
+5. Turn debugging off again. Motekey does not need it.
+
+Why ADB? TCL stops newly installed apps from starting by themselves, so the service would be switched on but never run. The script allows auto-start for Motekey only. To remove the app, run the same command with `-Uninstall`.
+
+## Update
+
+Select **Check for updates** in the app. Android asks you to allow installs from Motekey the first time.
+
+## Privacy
+
+- Motekey uses Android's Accessibility service to notice the 6 buttons. It cannot read the screen and does not store key presses.
+- It goes online only when you select Check for updates, and only to GitHub.
+
+## Build
+
+On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run it. Pushing a tag such as `v0.0.1` builds, signs and publishes a release.
+
+Motekey is an independent project, not affiliated with TCL, Google, Netflix or any other brand mentioned here.

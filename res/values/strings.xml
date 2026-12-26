@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Motekey</string>
+    <string name="service_desc">Opens the app you chose when you press one of the 6 app buttons on the TCL remote. It does not read the screen or store key presses. Internet is used only when you select Check for updates.</string>
+</resources>
