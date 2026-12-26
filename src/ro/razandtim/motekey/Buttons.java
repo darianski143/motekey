@@ -8,7 +8,7 @@ import android.content.pm.PackageManager;
 /** The 6 app buttons. Key codes were captured from a TCL 50C6K with the RC833A remote. */
 final class Buttons {
     static final int[] CODES = {4062, 4099, 190, 4057, 4020, 4141};
-    static final String[] NAMES = {"Netflix", "Prime Video", "YouTube", "Blue film icon", "TCL Channel", "Disney+"};
+    static final String[] NAMES = {"Netflix", "Prime Video", "YouTube", "Media Player", "TCL Channel", "Disney+"};
 
     private Buttons() {}
 
