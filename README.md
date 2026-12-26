@@ -52,6 +52,10 @@ On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run i
 
 ## Credits
 
-Created by [razandtim](https://github.com/razandtim), built with Claude.
+<p align="center">
+  <img src="assets/dev-interactive.svg#gh-dark-mode-only" alt="dev / interactive" width="320">
+</p>
+
+<p align="center">Created by <a href="https://github.com/razandtim">razandtim</a>, built with Claude.</p>
 
 Motekey is an independent project, not affiliated with TCL, Google, Netflix or any other brand mentioned here.
