@@ -44,6 +44,7 @@ Select **Check for updates** in the app. Android asks you to allow installs from
 ## Privacy
 
 - motekey uses Android's Accessibility service to notice the 6 buttons. It cannot read the screen and does not store key presses.
+- It uses the Bluetooth permission only to show your remote's name and model. Neither leaves the TV.
 - It goes online only when you select Check for updates, and only to GitHub.
 
 ## Build

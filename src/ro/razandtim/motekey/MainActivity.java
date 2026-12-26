@@ -28,6 +28,7 @@ import java.util.TreeMap;
 
 public class MainActivity extends Activity {
     private ArrayAdapter<String> rows;
+    private TextView remote;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -47,6 +48,11 @@ public class MainActivity extends Activity {
         hint.setTextSize(16);
         hint.setPadding(0, 0, 0, pad / 4);
         root.addView(hint);
+
+        remote = new TextView(this);
+        remote.setTextSize(16);
+        remote.setPadding(0, 0, 0, pad / 4);
+        root.addView(remote);
 
         rows = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1);
         ListView list = new ListView(this);
@@ -70,6 +76,9 @@ public class MainActivity extends Activity {
     }
 
     private void refresh() {
+        Remote r = Remote.find();
+        remote.setVisibility(r == null ? View.GONE : View.VISIBLE);
+        if (r != null) remote.setText("Remote: " + r.name + (r.name.contains(r.model) ? "" : " (" + r.model + ")"));
         List<String> items = new ArrayList<String>();
         for (int i = 0; i < Buttons.CODES.length; i++) {
             items.add(Buttons.NAMES[i] + "   \u2192   " + label(Buttons.target(this, Buttons.CODES[i])));

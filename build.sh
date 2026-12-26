@@ -9,6 +9,8 @@ rm -rf build motekey.apk; mkdir -p build/gen build/classes build/test
 
 javac -d build/test -cp /usr/share/java/com.android.json.jar src/ro/razandtim/motekey/Release.java test/ReleaseTest.java
 java -cp build/test:/usr/share/java/com.android.json.jar ro.razandtim.motekey.ReleaseTest
+javac -d build/test src/ro/razandtim/motekey/RemoteModel.java test/RemoteModelTest.java
+java -cp build/test ro.razandtim.motekey.RemoteModelTest
 
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -I "$J" -F build/unsigned.apk
 javac -nowarn -source 8 -target 8 -bootclasspath "$J" -d build/classes $(find src build/gen -name '*.java')
