@@ -2,6 +2,7 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch: # builds and signs as a test, publishes nothing
 permissions:
   contents: write
 jobs:
@@ -10,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check that the tag matches the app version
+        if: github.ref_type == 'tag'
         run: |
           v=$(grep -oP 'versionName="\K[^"]+' AndroidManifest.xml)
           [ "$GITHUB_REF_NAME" = "v$v" ] || { echo "Tag $GITHUB_REF_NAME, but the app is version $v"; exit 1; }
@@ -24,8 +26,10 @@ jobs:
           export KEYSTORE_FILE="$RUNNER_TEMP/motekey.keystore"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
           ./build.sh
+          apksigner verify --print-certs motekey.apk | grep -E 'DN|SHA-256'
           rm -f "$KEYSTORE_FILE"
       - name: Publish
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" motekey.apk --title "motekey $GITHUB_REF_NAME" --generate-notes
