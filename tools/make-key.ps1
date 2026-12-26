@@ -1,4 +1,4 @@
-# Run ONCE. Creates the key that signs every Motekey release.
+# Run ONCE. Creates the key that signs every motekey release.
 # If this key or its password is lost, existing installs can never be updated again: keep a backup.
 $ErrorActionPreference = "Stop"
 $file = Join-Path $PSScriptRoot "motekey.keystore"
@@ -17,7 +17,7 @@ if ($a -notmatch '^[A-Za-z0-9_-]{12,}$') { Write-Host "Use 12 or more letters, d
 
 $ErrorActionPreference = "Continue"
 $env:MOTEKEY_PASS = $a
-& $keytool -genkeypair -keystore $file -storetype PKCS12 -storepass:env MOTEKEY_PASS -alias motekey -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Motekey"
+& $keytool -genkeypair -keystore $file -storetype PKCS12 -storepass:env MOTEKEY_PASS -alias motekey -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=motekey"
 Remove-Item Env:\MOTEKEY_PASS
 if (-not (Test-Path $file)) { Write-Host "The key was not created. See the message above." -ForegroundColor Red; exit 1 }
 

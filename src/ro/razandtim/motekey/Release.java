@@ -7,7 +7,7 @@ import org.json.JSONObject;
 /** The latest GitHub release, as far as the updater needs it. No Android classes, so it can be tested on a PC. */
 final class Release {
     static final String REPO = "razandtim/motekey";
-    static final String APK = "Motekey.apk";
+    static final String APK = "motekey.apk";
 
     final String version;
     final String apkUrl;

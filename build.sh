@@ -1,11 +1,11 @@
 #!/bin/bash
-# Builds Motekey.apk on Ubuntu 24.04. Needs:
+# Builds motekey.apk on Ubuntu 24.04. Needs:
 #   apt install aapt apksigner zipalign dalvik-exchange libandroid-23-java libandroid-json-java
 # Signs with $KEYSTORE_FILE and $KEYSTORE_PASSWORD (alias motekey), or with a throwaway test key if they are not set.
 set -euo pipefail
 cd "$(dirname "$0")"
 J=/usr/lib/android-sdk/platforms/android-23/android.jar
-rm -rf build Motekey.apk; mkdir -p build/gen build/classes build/test
+rm -rf build motekey.apk; mkdir -p build/gen build/classes build/test
 
 javac -d build/test -cp /usr/share/java/com.android.json.jar src/ro/razandtim/motekey/Release.java test/ReleaseTest.java
 java -cp build/test:/usr/share/java/com.android.json.jar ro.razandtim.motekey.ReleaseTest
@@ -19,8 +19,8 @@ zipalign -f 4 build/unsigned.apk build/aligned.apk
 if [ -z "${KEYSTORE_FILE:-}" ]; then
     echo "WARNING: signing with a throwaway test key. Do not publish this APK."
     KEYSTORE_FILE=build/test.keystore; export KEYSTORE_PASSWORD=test-only
-    keytool -genkeypair -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias motekey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Motekey test" 2>/dev/null
+    keytool -genkeypair -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias motekey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=motekey test" 2>/dev/null
 fi
-apksigner sign --ks "$KEYSTORE_FILE" --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias motekey --out Motekey.apk build/aligned.apk
-apksigner verify Motekey.apk
-echo "Built Motekey.apk"
+apksigner sign --ks "$KEYSTORE_FILE" --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias motekey --out motekey.apk build/aligned.apk
+apksigner verify motekey.apk
+echo "Built motekey.apk"

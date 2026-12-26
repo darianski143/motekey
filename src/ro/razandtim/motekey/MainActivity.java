@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
         root.setPadding(pad, pad / 2, pad, pad / 2);
 
         TextView title = new TextView(this);
-        title.setText("Motekey");
+        title.setText("motekey");
         title.setTextSize(30);
         root.addView(title);
 
@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
                 @Override public void onClick(DialogInterface d, int which) {
                     String pkg = which == 0 ? null : apps.get(which - 1).getKey();
                     Buttons.setTarget(MainActivity.this, Buttons.CODES[pos], pkg);
-                    android.util.Log.i("Motekey", "Set button " + Buttons.CODES[pos] + " to " + pkg);
+                    android.util.Log.i("motekey", "Set button " + Buttons.CODES[pos] + " to " + pkg);
                     refresh();
                 }
             })

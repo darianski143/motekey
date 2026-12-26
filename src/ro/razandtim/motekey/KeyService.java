@@ -13,13 +13,13 @@ public class KeyService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         running = true;
-        Log.i("Motekey", "Service connected");
+        Log.i("motekey", "Service connected");
     }
 
     @Override
     public boolean onUnbind(Intent intent) {
         running = false;
-        Log.i("Motekey", "Service disconnected");
+        Log.i("motekey", "Service disconnected");
         return super.onUnbind(intent);
     }
 
@@ -38,21 +38,21 @@ public class KeyService extends AccessibilityService {
         heldCode = -1;
         String pkg = Buttons.target(this, code);
         if (pkg == null) {
-            Log.i("Motekey", "Button " + code + ": no app chosen, TV default");
+            Log.i("motekey", "Button " + code + ": no app chosen, TV default");
             return false;
         }
         Intent i = Buttons.launchIntent(this, pkg);
         if (i == null) { // app was uninstalled: let the TV do its default
-            Log.w("Motekey", "Button " + code + ": cannot open " + pkg);
+            Log.w("motekey", "Button " + code + ": cannot open " + pkg);
             return false;
         }
         try {
             startActivity(i);
         } catch (RuntimeException e) {
-            Log.w("Motekey", "Could not open " + pkg, e);
+            Log.w("motekey", "Could not open " + pkg, e);
             return false;
         }
-        Log.i("Motekey", "Button " + code + " -> " + pkg);
+        Log.i("motekey", "Button " + code + " -> " + pkg);
         heldCode = code;
         return true;
     }

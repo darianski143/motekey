@@ -28,4 +28,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" Motekey.apk --title "Motekey $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" motekey.apk --title "motekey $GITHUB_REF_NAME" --generate-notes

@@ -17,7 +17,7 @@ public class InstallReceiver extends BroadcastReceiver {
             if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } else if (status != PackageInstaller.STATUS_SUCCESS) {
             String why = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            Log.w("Motekey", "Install failed: " + status + " " + why);
+            Log.w("motekey", "Install failed: " + status + " " + why);
             Toast.makeText(context, "Update not installed: " + why, Toast.LENGTH_LONG).show();
         }
     }

@@ -14,11 +14,11 @@ public class ReleaseTest {
         check(Release.isNewer("2.0.1", "2.0"), "2.0.1 > 2.0");
         check(!Release.isNewer("2.0", "2.0"), "same");
         check(!Release.isNewer("1.9", "2.0"), "older");
-        String good = "https://github.com/razandtim/motekey/releases/download/v2.1/Motekey.apk";
-        Release r = Release.parse(json("Motekey.apk", good));
+        String good = "https://github.com/razandtim/motekey/releases/download/v2.1/motekey.apk";
+        Release r = Release.parse(json("motekey.apk", good));
         check(r.version.equals("2.1") && r.apkUrl.equals(good), "parse");
         check(rejects(json("other.apk", good)), "wrong file");
-        check(rejects(json("Motekey.apk", "https://evil.example/Motekey.apk")), "wrong host");
+        check(rejects(json("motekey.apk", "https://evil.example/motekey.apk")), "wrong host");
         System.out.println("tests OK");
     }
 }

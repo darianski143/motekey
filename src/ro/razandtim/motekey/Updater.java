@@ -91,7 +91,7 @@ final class Updater {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
-        c.setRequestProperty("User-Agent", "Motekey");
+        c.setRequestProperty("User-Agent", "motekey");
         return c;
     }
 
@@ -106,7 +106,7 @@ final class Updater {
     }
 
     private void fail(Exception e) {
-        Log.w("Motekey", "Update failed", e);
+        Log.w("motekey", "Update failed", e);
         show("Update failed: " + e.getMessage(), null);
     }
 
@@ -115,7 +115,7 @@ final class Updater {
             @Override public void run() {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 if (dialog != null) dialog.dismiss();
-                AlertDialog.Builder b = new AlertDialog.Builder(activity).setTitle("Motekey updates").setMessage(text);
+                AlertDialog.Builder b = new AlertDialog.Builder(activity).setTitle("motekey updates").setMessage(text);
                 if (offer != null) {
                     b.setPositiveButton("Install", new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface d, int w) { install(offer); }

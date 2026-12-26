@@ -1,11 +1,11 @@
-# Installs Motekey on a Google TV over ADB, allows it to auto-start and turns its service on.
-# Uses Motekey.apk next to this script, or downloads the latest release.  Remove it again: add -Uninstall
+# Installs motekey on a Google TV over ADB, allows it to auto-start and turns its service on.
+# Uses motekey.apk next to this script, or downloads the latest release.  Remove it again: add -Uninstall
 param([Parameter(Mandatory=$true)][string]$Adb, [Parameter(Mandatory=$true)][string]$Tv, [switch]$Uninstall)
 $ErrorActionPreference = "Continue"
 $pkg = "ro.razandtim.motekey"
 $svc = "$pkg/$pkg.KeyService"
 $old = "ro.razvan.tclbuttons"   # earlier test version of this app
-$apk = Join-Path $PSScriptRoot "Motekey.apk"
+$apk = Join-Path $PSScriptRoot "motekey.apk"
 
 function Sh([string]$c) { return (& $Adb -s $Tv shell $c 2>&1 | ForEach-Object { "$_" } | Out-String).Trim() }
 
@@ -31,7 +31,7 @@ if ($Uninstall) {
 if (-not (Test-Path $apk)) {
     Write-Host "Downloading the latest release..."
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    try { Invoke-WebRequest "https://github.com/razandtim/motekey/releases/latest/download/Motekey.apk" -OutFile $apk -UseBasicParsing -ErrorAction Stop }
+    try { Invoke-WebRequest "https://github.com/razandtim/motekey/releases/latest/download/motekey.apk" -OutFile $apk -UseBasicParsing -ErrorAction Stop }
     catch { Write-Host "Download failed: $_" -ForegroundColor Red; exit 1 }
 }
 Write-Host "Installing (accept any prompt on the TV)..."
@@ -55,7 +55,7 @@ Sh "settings put secure enabled_accessibility_services '$((@($others) + $svc) -j
 Sh "settings put secure accessibility_enabled 1" | Out-Null
 Start-Sleep -Seconds 3
 $bound = Sh "dumpsys accessibility | grep 'Bound services'"
-if ($bound -match "Motekey") { Write-Host "Service is running." -ForegroundColor Green }
+if ($bound -match "motekey") { Write-Host "Service is running." -ForegroundColor Green }
 else { Write-Host "The service has not started. TV answered: $bound" -ForegroundColor Yellow }
 Sh "am start -n $pkg/.MainActivity" | Out-Null
-Write-Host "Motekey is open on the TV: pick a button, then its app." -ForegroundColor Green
+Write-Host "motekey is open on the TV: pick a button, then its app." -ForegroundColor Green
