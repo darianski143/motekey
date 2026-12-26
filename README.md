@@ -50,4 +50,8 @@ Select **Check for updates** in the app. Android asks you to allow installs from
 
 On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run it. Pushing a tag such as `v0.0.1` builds, signs and publishes a release.
 
+## Credits
+
+Created by [razandtim](https://github.com/razandtim), built with Claude.
+
 Motekey is an independent project, not affiliated with TCL, Google, Netflix or any other brand mentioned here.
