@@ -3,7 +3,7 @@
   <img src="assets/motekey-logo.svg" alt="motekey" width="420">
 </picture>
 
-**Hotkeys for your TV remote.** Motekey changes which app opens when you press the app buttons (Netflix, Prime Video, YouTube and so on) on a (TCL) Google TV remote.
+**Hotkeys for your TV remote.** motekey changes which app opens when you press the app buttons (Netflix, Prime Video, YouTube and so on) on a (TCL) Google TV remote.
 
 Press TCL Channel, get Stremio. Press YouTube, get SmartTube. No root needed.
 
@@ -32,18 +32,18 @@ You need a Windows PC with `adb` ([Platform-Tools](https://developer.android.com
    powershell -ExecutionPolicy Bypass -File install.ps1 -Adb "C:\path\to\adb.exe" -Tv "TV_IP:PORT"
    ```
 
-4. In Motekey on the TV, pick a button, then the app it should open.
-5. Turn debugging off again. Motekey does not need it.
+4. In motekey on the TV, pick a button, then the app it should open.
+5. Turn debugging off again. motekey does not need it.
 
-Why ADB? TCL stops newly installed apps from starting by themselves, so the service would be switched on but never run. The script allows auto-start for Motekey only. To remove the app, run the same command with `-Uninstall`.
+Why ADB? TCL stops newly installed apps from starting by themselves, so the service would be switched on but never run. The script allows auto-start for motekey only. To remove the app, run the same command with `-Uninstall`.
 
 ## Update
 
-Select **Check for updates** in the app. Android asks you to allow installs from Motekey the first time.
+Select **Check for updates** in the app. Android asks you to allow installs from motekey the first time.
 
 ## Privacy
 
-- Motekey uses Android's Accessibility service to notice the 6 buttons. It cannot read the screen and does not store key presses.
+- motekey uses Android's Accessibility service to notice the 6 buttons. It cannot read the screen and does not store key presses.
 - It goes online only when you select Check for updates, and only to GitHub.
 
 ## Build
