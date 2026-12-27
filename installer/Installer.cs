@@ -189,6 +189,12 @@ namespace Motekey
         /// <summary>Every release with its notes, as GitHub sends them. The page picks out what it shows.</summary>
         public Task<string> Releases() { return Text(All); }
 
+        /// <summary>What is new in the installer itself, up to the newest one. Empty when GitHub does not have it.</summary>
+        public async Task<string> History()
+        {
+            try { return await Text("https://raw.githubusercontent.com/razandtim/motekey/main/installer/CHANGELOG.md"); } catch (Fail) { return ""; }
+        }
+
         Task<string> Release() { return Text(wanted == "" ? Latest : Tagged + wanted); }
 
         async Task<string> Text(string url)

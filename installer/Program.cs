@@ -162,6 +162,11 @@ namespace Motekey
                         answer["pc"] = Pc();
                         break;
                     case "releases": answer["all"] = await installer.Releases(); break;
+                    case "history":
+                        var history = await installer.History();
+                        if (history == "") using (var r = new StreamReader(Resource("CHANGELOG.md"))) history = r.ReadToEnd(); // ours, up to this version
+                        answer["all"] = history;
+                        break;
                     case "use": installer.Use(arg("version")); break;
                     case "prepare": await installer.Prepare(); break;
                     case "find":

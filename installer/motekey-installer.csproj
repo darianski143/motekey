@@ -22,6 +22,7 @@
     <Reference Include="System.Windows.Forms;System.Drawing;System.Net.Http;System.IO.Compression;System.IO.Compression.FileSystem;System.Web.Extensions"/>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all"/>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" GeneratePathProperty="true"/>
+    <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md"/>
     <EmbeddedResource Include="ui/index.html;ui/app.js;ui/logo.svg;ui/dev.svg" LogicalName="ui/%(Filename)%(Extension)"/>
     <EmbeddedResource Include="../screen/Outfit.ttf;../screen/Outfit-OFL.txt" LogicalName="ui/%(Filename)%(Extension)"/>
     <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.Core.dll;$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.WinForms.dll" LogicalName="%(Filename)%(Extension)"/>

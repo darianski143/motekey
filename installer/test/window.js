@@ -25,6 +25,7 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
   await p.click('#logo'); await p.click('#upd'); await p.waitForFunction(() => !['', 'Checking'].includes(document.getElementById('news').textContent));
   must(/motekey \d/.test(await p.locator('#news').textContent()), 'Updates: ' + await p.locator('#news').textContent());
   await p.locator('.ver').last().click(); await p.waitForSelector('#all article'); must(await p.locator('#all article').count() >= 3, 'the list of all versions'); await wait(700); shot('1b-versions');
+  await p.click('#unlog'); await p.locator('.ver').first().click(); await p.waitForFunction(() => /Installer 1\.0/.test(document.getElementById('all').textContent)); must(true, "the installer's own list"); await wait(600); shot('1d-installer');
   await p.click('#unlog'); await p.click('#back'); await wait(500);
   await p.click('#logo'); await p.locator('.ver').last().click(); await p.locator('.pick').first().click(); await h1('Put motekey 1.0 on your TV'); must(true, 'an older version can be chosen'); await wait(600); shot('1c-older');
   await p.click('text=Use the newest instead'); await h1('Put motekey on your TV'); await wait(300);

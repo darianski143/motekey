@@ -3,4 +3,5 @@
 set -euo pipefail
 mkdir -p "$1"; cd "$(dirname "$0")"
 cp ui/app.js ui/demo.js ui/logo.svg ui/dev.svg ../screen/Outfit.ttf "$1/"
-sed 's#<script src="app.js">#<script src="demo.js"></script>&#' ui/index.html > "$1/index.html"
+{ printf 'window.history1=`'; cat CHANGELOG.md; printf '`;\n'; } > "$1/history.js"
+sed 's#<script src="app.js">#<script src="history.js"></script><script src="demo.js"></script>&#' ui/index.html > "$1/index.html"

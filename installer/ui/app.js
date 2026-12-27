@@ -99,7 +99,7 @@ L.onclick=()=>M.classList.contains('logs')?unlog():flip(!M.classList.contains('m
 const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
 const newer=(a,b)=>{const[x,y]=[a,b].map(v=>v.split('.').map(Number));for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0);return false};
 // asks GitHub what is out, and turns the dots and Updates yellow when that includes a newer installer
-let found=null;
+let found=null,shown=0,opener=null;
 async function releases(){const r=await host('releases');let all;try{all=r.code?null:JSON.parse(r.all)}catch{}if(!all||!all.length)return null;
  // the installer's own version is the label of its file, such as "motekey installer 1.1"
  found=all.flatMap(r=>r.assets).filter(a=>a.name==='motekey-installer.exe').map(a=>({url:a.browser_download_url,v:(/[\d.]+$/.exec(a.label||'')||[''])[0]})).find(a=>a.v&&newer(a.v,info.version))||null;
@@ -109,20 +109,22 @@ $('upd').onclick=async()=>{const n=$('news'),b=$('upd');if(b.disabled)return;b.d
  if(!all)return n.textContent=offline;
  if(!found)return n.textContent=`You have the newest installer. The newest motekey is ${info.app}.`;
  const l=el('a','Download it');l.href=found.url;l.target='_blank';l.rel='noopener';n.replaceChildren(`Installer ${found.v} is here. `,l)};
-function notes(r,first){const a=el('article',''),h=el('h2','motekey '+r.tag_name.replace(/^v/,'')),when=new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});let list=null,n=0;
+// CHANGELOG.md in the same shape as the releases
+async function history(){const r=await host('history');return r.code?null:r.all.split(/^## /m).slice(1).map(t=>{const[,v,when,body]=/^([\d.]+), (\S+)([^]*)/.exec(t)||[];return{tag_name:v||'',published_at:when,body,own:true}}).filter(r=>r.tag_name)}
+function notes(r,first){const a=el('article',''),h=el('h2',(r.own?'Installer ':'motekey ')+r.tag_name.replace(/^v/,'')),when=new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});let list=null,n=0;
  h.append(el('small',when+(first?', newest':'')));a.append(h);
  for(let line of(r.body||'').split(/\r?\n/)){line=line.trim().replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\*\*|`/g,'');if(!line||/^How to install/.test(line))continue;
   const b=/^[-*]\s+(.*)/.exec(line),t=/^#+\s+(.*)/.exec(line);
   if(b){if(!list)a.append(list=el('ul',''));const i=el('li','');i.append(el('span',b[1]));i.style.setProperty('--c',C[n++%6]);list.append(i)}else{list=null;a.append(t?el('h3',t[1]):el('p',line))}}
 
- if(!first){const b=el('button','Install '+r.tag_name.replace(/^v/,''));b.className='pick';b.onclick=()=>use(r.tag_name.replace(/^v/,''));a.append(b)}
+ if(!first&&!r.own){const b=el('button','Install '+r.tag_name.replace(/^v/,''));b.className='pick';b.onclick=()=>use(r.tag_name.replace(/^v/,''));a.append(b)}
  return a}
 /* An older version, for when a new one has a bug. Starts from the first screen, which says what that means. */
 async function use(v){await host('forget');const r=await host('use',{version:v});if(r.code)return;old=v;info.tv='';flip(false);go(0)}
-async function log(){M.classList.add('logs');$('about').inert=true;$('log').inert=false;place();$('unlog').focus({preventScroll:true});if($('all').querySelector('article'))return;
- $('all').innerHTML=wait('Getting the list');const all=await releases();$('all').replaceChildren(...all?all.map((r,i)=>notes(r,!i)):[el('p',offline)])}
-function unlog(){M.classList.remove('logs');$('about').inert=false;$('log').inert=true;place();document.querySelector('.ver').focus({preventScroll:true})}
-document.querySelectorAll('.ver').forEach(b=>b.onclick=log);$('unlog').onclick=unlog;
+async function log(own,from){opener=from;M.classList.add('logs');$('about').inert=true;$('log').inert=false;place();$('unlog').focus({preventScroll:true});const mine=++shown;
+ $('all').innerHTML=wait('Getting the list');const all=await(own?history():releases());if(mine!==shown)return;$('all').replaceChildren(...all?all.map((r,i)=>notes(r,!i)):[el('p',offline)])}
+function unlog(){M.classList.remove('logs');$('about').inert=false;$('log').inert=true;place();opener.focus({preventScroll:true})}
+document.querySelectorAll('.ver').forEach((b,i)=>b.onclick=()=>log(!i,b));$('unlog').onclick=unlog;
 function about(x){Object.assign(info,x);$('ver').textContent=info.version;$('app').textContent=info.app}
 function paint(){document.querySelectorAll('.code b').forEach((b,i)=>{b.textContent=code[i]||'';b.classList.toggle('y',i<code.length);b.classList.toggle('at',i===code.length)})}
 function acts(a){$('a').replaceChildren(...a.map(([t,f],i)=>{const b=document.createElement('button');b.className=i?'alt':'go';b.textContent=t;b.onclick=f;return b}))}
