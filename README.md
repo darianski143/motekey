@@ -113,7 +113,7 @@ You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools
 6. Press OK on **motekey is off** and turn motekey on in the Accessibility settings.
 7. When it says **motekey is on**, choose your apps.
 
-**No Downloader?** Get `motekey.apk` from the [latest release](https://github.com/razandtim/motekey/releases/latest) and move it to the TV with a USB stick or an app such as Send Files to TV. Then continue from step 4.
+**No Downloader?** Get `motekey.apk` from the [latest release](https://github.com/razandtim/motekey/releases/latest) and move it to the TV with a USB stick or an app such as Send Files to TV. Install it there, then continue from step 4.
 
 </dd></dl>
 </details>
