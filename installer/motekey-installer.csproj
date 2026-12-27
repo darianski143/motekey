@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A small program for Windows 10 and 11, with Microsoft's WebView2 libraries next to it, whose .NET Framework 4.8 it uses. Builds on Linux too: dotnet build -c Release -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>7.3</LangVersion>
+    <Version>1.0.0</Version>
+    <Product>motekey installer</Product>
+    <AssemblyTitle>motekey installer</AssemblyTitle>
+    <Company>Razvan Andrei Timofte</Company>
+    <Copyright>GPL-3.0</Copyright>
+    <ApplicationIcon>motekey.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <DebugType>none</DebugType>
+    <GenerateSupportedRuntime>true</GenerateSupportedRuntime>
+    <WebView2LoaderPreference>Dynamic</WebView2LoaderPreference>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs"/>
+    <Reference Include="System.Windows.Forms;System.Drawing;System.Net.Http;System.IO.Compression;System.IO.Compression.FileSystem;System.Web.Extensions"/>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all"/>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" GeneratePathProperty="true"/>
+    <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md"/>
+    <EmbeddedResource Include="ui/index.html;ui/app.js;ui/logo.svg;ui/dev.svg" LogicalName="ui/%(Filename)%(Extension)"/>
+    <EmbeddedResource Include="../screen/Outfit.ttf;../screen/Outfit-OFL.txt" LogicalName="ui/%(Filename)%(Extension)"/>
+  </ItemGroup>
+  <!-- What people get: everything in plain sight, so antivirus programs can check Microsoft's signatures on the libraries. -->
+  <Target Name="Folder" AfterTargets="Build">
+    <ItemGroup><Give Include="$(OutDir)motekey-installer.exe;$(OutDir)Microsoft.Web.WebView2.Core.dll;$(OutDir)Microsoft.Web.WebView2.WinForms.dll;$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll"/></ItemGroup>
+    <Copy SourceFiles="@(Give)" DestinationFolder="$(OutDir)give"/>
+    <Copy SourceFiles="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt" DestinationFiles="$(OutDir)give/WebView2-LICENSE.txt"/>
+  </Target>
+</Project>

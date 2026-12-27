@@ -1,0 +1,55 @@
+name: Installer
+on:
+  push:
+    paths: ['installer/**', '.github/workflows/installer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          dotnet build -c Release installer/motekey-installer.csproj
+          dotnet build -c Release installer/test/fake -o out/fake
+          Get-FileHash installer/bin/Release/net48/give/* | Format-List
+          Get-ChildItem installer/bin/Release/net48/give/*.dll | Get-AuthenticodeSignature | Format-List Path, Status, SignerCertificate
+      - name: Keep the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: motekey-installer
+          path: installer/bin/Release/net48/give
+          retention-days: 14
+      - name: Try it against a pretend TV
+        run: |
+          dotnet run -c Release --project installer/test/run -- out/fake
+          if ($LASTEXITCODE) { exit 1 }
+          foreach ($h in 'HKLM:', 'HKCU:') { # lets the test press the window's buttons
+            $k = "$h\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k motekey-installer.exe '--remote-debugging-port=9222'
+          }
+          npm install --silent --prefix installer/test playwright-core@1.56.1
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Add-Type 'using System.Runtime.InteropServices; public static class Dpi { [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint what, int value, System.IntPtr none, uint save); }'
+          [Dpi]::SystemParametersInfo(0x9F, 1, [IntPtr]::Zero, 1) # text at 125%, as on many laptops
+          node installer/test/window.js installer/bin/Release/net48/give/motekey-installer.exe out/fake
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: '*.png'
+          if-no-files-found: ignore
+      - name: Show the last picture in the log
+        if: failure()
+        shell: powershell
+        run: |
+          Add-Type -A System.Drawing
+          $f = Get-ChildItem *.png | Sort-Object LastWriteTime | Select-Object -Last 1; $f.Name
+          $b = New-Object Drawing.Bitmap ([Drawing.Image]::FromFile($f.FullName)), 800, 600
+          $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+          "PICTURE:" + [Convert]::ToBase64String($m.ToArray())

@@ -46,7 +46,7 @@ if ((Sh "pm list packages $old") -match [regex]::Escape($old)) {
 
 # TCL blocks new apps from auto-starting, which stops the service. Allow it for this app only.
 # TVs without this setting answer with an error here, which is harmless.
-Write-Host ("Auto-start: " + (Sh "appops set $pkg AUTO_START allow; appops write-settings; appops get $pkg AUTO_START"))
+Write-Host ("Auto-start: " + (Sh "pm grant $pkg android.permission.BLUETOOTH_CONNECT >/dev/null 2>&1; appops set $pkg AUTO_START allow; appops write-settings; appops get $pkg AUTO_START"))
 
 if ($others.Count) { Sh "settings put secure enabled_accessibility_services '$($others -join ':')'" | Out-Null }
 else { Sh "settings delete secure enabled_accessibility_services" | Out-Null }

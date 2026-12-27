@@ -4,3 +4,6 @@ build/
 *.jks
 *.b64
 *.idsig
+bin/
+obj/
+node_modules/
