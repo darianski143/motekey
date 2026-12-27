@@ -103,27 +103,17 @@ You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools
 <summary><b>Install on the TV, without a computer</b></summary>
 <br><dl><dd>
 
-**This does not work everywhere.** This is only for TVs that have the **Auto Launch** page (**Safety Guard > Permission Shield > Auto Launch**), in countries where Play Protect does not block it. On a TCL 55C6K in Romania it was blocked.
+**This does not work everywhere.** Your TV needs the **Auto Launch** page from step 4, and Play Protect must not block motekey in your country. On a TCL 55C6K in Romania it was blocked.
 
-**1. Get motekey**
+1. On the TV, install [Downloader by AFTVnews](https://www.aftvnews.com/downloader/) from Google Play.
+2. Open it and enter the code [**6678255**](https://aftv.news/6678255). It always downloads the latest version.
+3. If the TV asks, allow installs from Downloader. Then choose **Install**.
+4. Open **Safety Guard > Permission Shield > Auto Launch** and turn on **motekey**. If you only see "Sensitive Permissions" there, [use the installer](#install).
+5. Open motekey and follow the tutorial.
+6. Press OK on **motekey is off** and turn motekey on in the Accessibility settings.
+7. When it says **motekey is on**, choose your apps.
 
-Install [Downloader by AFTVnews](https://www.aftvnews.com/downloader/) from Google Play on your TV, open it and enter this code:
-
-<h3 align="center"><a href="https://aftv.news/6678255">6678255</a></h3>
-
-It always downloads the latest version.
-
-The TV asks you to allow installs from Downloader the first time. Allow it, then choose **Install**.
-
-Or download `motekey.apk` from the [latest release](https://github.com/razandtim/motekey/releases/latest) on your phone or computer, and move it to the TV with a USB stick or an app such as Send Files to TV.
-
-**2. Let it start by itself**
-
-Open **Safety Guard > Permission Shield > Auto Launch** and turn on **motekey**. The names can differ a little between models. If you only see "Sensitive Permissions" there, use the installer.
-
-**3. Turn it on**
-
-Open motekey and follow the tutorial. Then press OK on **motekey is off** and turn motekey on in the Accessibility settings. When it says **motekey is on**, choose your apps.
+**No Downloader?** Get `motekey.apk` from the [latest release](https://github.com/razandtim/motekey/releases/latest) and move it to the TV with a USB stick or an app such as Send Files to TV. Then continue from step 4.
 
 </dd></dl>
 </details>
