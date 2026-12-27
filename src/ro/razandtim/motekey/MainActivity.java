@@ -278,7 +278,7 @@ public class MainActivity extends Activity {
                         }
                     }
                     tell("apps", list);
-                    Remote who = Remote.find();
+                    Remote who = Remote.find(MainActivity.this);
                     tell("remote", who == null ? JSONObject.NULL : new JSONObject().put("name", who.name).put("model", who.model));
                 } catch (JSONException e) {
                     throw new IllegalStateException(e);

@@ -2,6 +2,9 @@ package ro.razandtim.motekey;
 
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.util.Log;
 import android.view.InputDevice;
 
@@ -18,17 +21,18 @@ final class Remote {
         this.model = model;
     }
 
-    /** The paired remote, or null if Bluetooth is off or no known remote is paired. Prefers one that is connected. */
-    static Remote find() {
+    /** The remote, or null if none is known. Prefers one that is connected. */
+    static Remote find(Context c) {
         try {
-            BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
-            if (bt == null) return null;
             Set<String> connected = new HashSet<String>();
             for (int id : InputDevice.getDeviceIds()) {
                 InputDevice d = InputDevice.getDevice(id);
                 if (d != null) connected.add(d.getName());
             }
             Remote found = null;
+            for (String name : connected) if (RemoteModel.of(name) != null) found = new Remote(name, RemoteModel.of(name));
+            BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+            if (bt == null || !mayAsk(c)) return found;
             for (BluetoothDevice d : bt.getBondedDevices()) {
                 String factoryName = d.getName();
                 String model = RemoteModel.of(factoryName);
@@ -43,6 +47,11 @@ final class Remote {
             Log.w("motekey", "Could not read the remote's name", e);
             return null;
         }
+    }
+
+    /** From Android 12 the names in the Bluetooth menu need a permission, which the installer grants. */
+    private static boolean mayAsk(Context c) {
+        return Build.VERSION.SDK_INT < 31 || c.checkSelfPermission("android.permission.BLUETOOTH_CONNECT") == PackageManager.PERMISSION_GRANTED;
     }
 
     /** The name given in the Bluetooth menu. Public since Android 11, but this builds against an older SDK. */

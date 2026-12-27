@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -26,6 +27,8 @@ final class Updater {
     interface Listener { void onUpdate(JSONObject news); } // called on a background thread
 
     private static final int MAX_APK = 50 * 1024 * 1024;
+    /** PendingIntent.FLAG_MUTABLE, required from Android 12: Android writes the result into it. This builds against an older SDK, which lacks the name. */
+    private static final int MUTABLE = Build.VERSION.SDK_INT >= 31 ? 1 << 25 : 0;
     private static final int STEPS = 6; // the six dots that fill while downloading
     private final ExecutorService thread = Executors.newSingleThreadExecutor();
     private final Context context;
@@ -112,7 +115,7 @@ final class Updater {
                     } finally { c.disconnect(); }
                     tell("confirm", false);
                     Intent result = new Intent(context, InstallReceiver.class);
-                    session.commit(PendingIntent.getBroadcast(context, id, result, PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
+                    session.commit(PendingIntent.getBroadcast(context, id, result, PendingIntent.FLAG_UPDATE_CURRENT | MUTABLE).getIntentSender());
                 } catch (Exception e) {
                     Log.w("motekey", "Update failed", e);
                     if (session != null) session.abandon();
