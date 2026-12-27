@@ -94,14 +94,30 @@ let kept;
 const goodbye=()=>setTimeout(()=>Native.leave(),220); // the press is seen first
 /* Start screen: the logo's dots light up one by one, then fly out and become the six buttons.
    why: 'open' is a normal start, 'first' goes on to the intro, 'welcome' closes the first run. Any key skips it. */
-let landing2;
+let landing2,last;
+/* On a normal start the dots light up as above or do one of these. Never on the first run or the welcome.
+   Each gives dot i its [keyframes, duration, delay]. Dots sit 18.75 apart sideways and 19.5 down, in the logo's own units. */
+const X=i=>i%3*18.75,Y=i=>(i>2)*19.5,RING=[0,1,2,5,4,3],at=(x,y,s=1,offset)=>({transform:`translate(${x}px,${y}px) scale(${s})`,...(offset&&{offset})});
+const DANCE=[
+  i=>[[at(0,0),at(0,0,0,.4),at(0,0,0,.55),at(0,0,1.18,.8),at(0,0)],750,i*80], // vanish and return one by one
+  i=>[[at(0,0),at(0,-11,1,.35),at(0,3,1,.7),at(0,0)],600,i%3*110+(i>2)*55], // a wave
+  i=>[[0,1,2,3,4,5,6].map(k=>{const p=RING[(RING.indexOf(i)+k)%6];return at(X(p)-X(i),Y(p)-Y(i))}),1300,0], // run around in a ring
+  i=>{const x=18.75-X(i),y=9.75-Y(i);return[[at(0,0),at(x,y,.7,.35),at(x,y,.7,.5),at(-x/4,-y/4,1,.75),at(0,0)],950,0]}, // gather and burst
+  i=>[[{...at(0,0),opacity:1},{...at(0,26,.6,.3),opacity:0},{...at(0,-34,1,.31),opacity:0},{...at(0,3,1,.75),opacity:1},{...at(0,0),opacity:1}],850,[0,2,4,1,3,5][i]*60], // fall and rain back in
+  i=>[[at(0,0),at(0,0,.45,.3),at(0,0,1.25,.65),at(0,0)],420,[0,4,2,3,1,5][i]*130]]; // pressed like buttons
 function splash(why){
   const el=$('splash');S.why=why;S.first=why==='first';el.className='scene off '+why;
   el.innerHTML=(why==='welcome'?'<p>Welcome to</p>':'')+$('home').querySelector('.logo').outerHTML;
   const big=el.querySelector('svg');big.setAttribute('class','big');
   [...big.querySelector('g').children].forEach((d,i)=>d.style.animationDelay=(why==='welcome'?500:250)+i*140+'ms');
+  let ms=1600;
+  if(why==='open'&&!still.matches){
+    let n;do n=Math.floor(Math.random()*(DANCE.length+1));while(n===last);last=n;
+    if(n){el.classList.add('dance');ms=0;
+      [...big.querySelector('g').children].forEach((d,i)=>{const[k,duration,wait]=DANCE[n-1](i),delay=350+wait;d.animate(k,{duration,delay,easing:'ease-in-out'});ms=Math.max(ms,delay+duration+150)})}
+  }
   void el.offsetWidth;show('splash');
-  clearTimeout(landing2);landing2=setTimeout(land,still.matches?1200:why==='welcome'?2300:1600);
+  clearTimeout(landing2);landing2=setTimeout(land,still.matches?1200:why==='welcome'?2300:ms);
 }
 function land(){
   clearTimeout(landing2);if(S.scene!=='splash')return;
