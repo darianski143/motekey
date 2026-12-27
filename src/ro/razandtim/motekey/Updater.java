@@ -29,12 +29,13 @@ final class Updater {
     private static final int STEPS = 6; // the six dots that fill while downloading
     private final ExecutorService thread = Executors.newSingleThreadExecutor();
     private final Context context;
-    private final Listener listener;
+    private final Listener listener, onMine;
     private volatile Release latest;
 
-    Updater(Context context, Listener listener) {
+    Updater(Context context, Listener listener, Listener onMine) {
         this.context = context.getApplicationContext();
         this.listener = listener;
+        this.onMine = onMine;
     }
 
     static String installedVersion(Context c) {
@@ -52,14 +53,8 @@ final class Updater {
         thread.execute(new Runnable() {
             @Override public void run() {
                 try {
-                    HttpURLConnection c = open("https://api.github.com/repos/" + Release.REPO + "/releases/latest");
-                    ByteArrayOutputStream body = new ByteArrayOutputStream();
-                    try { copy(c.getInputStream(), body, 2 * 1024 * 1024, 0, quiet); } finally { c.disconnect(); }
-                    Release r = Release.parse(body.toString("UTF-8"));
-                    if (!Release.isNewer(r.version, installedVersion(context))) {
-                        listener.onUpdate(news("latest", quiet).put("version", r.version).put("notes", new JSONArray(r.notes)));
-                        return;
-                    }
+                    Release r = fetch("latest");
+                    if (!Release.isNewer(r.version, installedVersion(context))) { tell("latest", quiet); return; }
                     latest = r;
                     listener.onUpdate(news("found", quiet).put("version", r.version).put("notes", new JSONArray(r.notes)));
                 } catch (FileNotFoundException e) { // no release published
@@ -72,6 +67,27 @@ final class Updater {
                 }
             }
         });
+    }
+
+    /** What is new in the version that is installed. Says nothing when it cannot find out. */
+    void mine() {
+        thread.execute(new Runnable() {
+            @Override public void run() {
+                try {
+                    Release r = fetch("tags/v" + installedVersion(context));
+                    if (!r.notes.isEmpty()) onMine.onUpdate(new JSONObject().put("version", r.version).put("notes", new JSONArray(r.notes)));
+                } catch (Exception e) {
+                    Log.w("motekey", "No release notes", e);
+                }
+            }
+        });
+    }
+
+    private Release fetch(String which) throws IOException, JSONException {
+        HttpURLConnection c = open("https://api.github.com/repos/" + Release.REPO + "/releases/" + which);
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        try { copy(c.getInputStream(), body, 2 * 1024 * 1024, 0, true); } finally { c.disconnect(); }
+        return Release.parse(body.toString("UTF-8"));
     }
 
     void install() {

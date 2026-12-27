@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
         current = this;
         updater = new Updater(this, new Updater.Listener() {
             @Override public void onUpdate(JSONObject news) { tell("update", news); }
+        }, new Updater.Listener() {
+            @Override public void onUpdate(JSONObject news) { tell("mine", news); }
         });
         try {
             web = new WebView(this);
@@ -351,6 +353,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void showRemote(boolean show) { prefs().edit().putBoolean("remote", show).apply(); }
         @JavascriptInterface public void check() { updater.check(false); }
         @JavascriptInterface public void install() { updater.install(); }
+        @JavascriptInterface public void notes() { updater.mine(); }
 
         @JavascriptInterface public void leave() {
             main.post(new Runnable() { @Override public void run() { finish(); } });

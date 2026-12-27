@@ -17,8 +17,8 @@ const I={tv:svg('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21
  u:svg('<path d="m6 15 6-6 6 6"/>'),d:svg('<path d="m6 9 6 6 6-6"/>'),l:svg('<path d="m15 6-6 6 6 6"/>'),r:svg('<path d="m9 6 6 6-6 6"/>')};
 const start=JSON.parse(Native.start()); // {first, remote, version}
 // b: 0 the menu row, 1 Update, 2 Release notes. map: the package each button opens. job: what the updater is busy with.
-const S={scene:'',ready:0,tour:0,b:0,notes:false,f:0,m:0,remote:start.remote,known:false,map:Array(6).fill(null),row:0,power:'on',upd:'idle',job:null,prog:0,have:start.version,next:'',news:[],want:false,mine:[],mineOf:'',who:null,apps:[],label:{},stamp:{}};
-const rest=()=>{S.b=0;S.want=false;S.notes=false;return S.job||(S.known?'found':'idle')};
+const S={scene:'',ready:0,tour:0,b:0,notes:false,f:0,m:0,remote:start.remote,known:false,map:Array(6).fill(null),row:0,power:'on',upd:'idle',job:null,prog:0,have:start.version,next:'',news:[],mine:[],mineOf:'',who:null,apps:[],label:{},stamp:{}};
+const rest=()=>{S.b=0;S.notes=false;return S.job||(S.known?'found':'idle')};
 const missing=a=>a&&!S.apps.includes(a), nm=a=>esc(S.label[a]||a);
 const letters=new Set(); // apps whose icon could not be read show their first letter
 const letter=a=>`<span class="app">${esc((S.label[a]||a)[0])}</span>`;
@@ -199,9 +199,8 @@ function drawMenu(){
     ()=>`<h2>motekey</h2><p>Hotkeys for your TV remote<br>Version ${v()}</p><p class="small">It cannot read your screen, and it goes online only to check for updates.</p><p class="small">github.com/razandtim/motekey</p>${BY}<p class="made">Developed by Razvan Andrei Timofte</p><p class="fine">An independent project, not affiliated with TCL, Google or any other brand.</p>`][S.m]();
 }
 function update(){
+  if(S.upd==='mine'){S.upd=rest();return draw()}
   if(S.job||S.upd==='confirm')return;
-  if(S.upd==='mine'){S.upd='latest';return draw()}
-  S.want=false;
   const get=S.known;S.b=0;S.notes=false;S.prog=0;S.upd=S.job=get?'loading':'checking';draw();
   get?Native.install():Native.check();
 }
@@ -230,11 +229,11 @@ function show(s){S.scene=s;for(const n of['home','menu','pick','done','splash','
 function openPick(){S.row=Math.max(0,opts().findIndex(o=>o.app===S.map[S.f]));drawRows();grow(true);show('pick')}
 function closePick(save){if(save){S.map[S.f]=opts()[S.row].app;if(!S.tour)Native.set(S.f,S.map[S.f],S.label[S.map[S.f]]||null)}grow(false);show('home')}
 /* Hold OK on Updates: what is new in the version you have, with a little dance of the logo */
-function mine(){
-  if(S.scene!=='menu'||S.m||S.b||S.tour)return;
-  if(S.upd==='checking'){S.want=true;return} // shown as soon as GitHub answers
-  if(S.upd!=='latest'||!S.mine.length)return;
-  S.upd='mine';draw();if(still.matches)return;
+const onUpdates=()=>S.scene==='menu'&&!S.m&&!S.tour&&S.upd!=='mine'&&S.upd!=='confirm'&&S.job!=='loading';
+function mine(u){
+  if(!onUpdates())return; // the person has moved on
+  S.mine=u.notes;S.mineOf=u.version;
+  S.b=0;S.notes=false;S.upd='mine';draw();if(still.matches)return;
   const f=DANCE[Math.floor(Math.random()*DANCE.length)];
   [...$('menu').querySelector('.logo g').children].forEach((d,i)=>{const[k,duration,delay]=f(i);d.animate(k,{duration,delay,easing:'ease-in-out'})});
 }
@@ -269,10 +268,10 @@ $('stage').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('stage').addEventListener('wheel',e=>{if(S.scene!=='pick')return;e.preventDefault();if(Math.abs(e.deltaY)<4||e.timeStamp-spun<70)return;spun=e.timeStamp;press(e.deltaY>0?'down':'up')},{passive:false});
 /* Called by MainActivity */
 const news={ // what the updater says
-  found:u=>{S.known=true;S.next=u.version;S.news=u.notes;return 'found'}, latest:u=>{S.known=false;S.mine=u.notes||[];S.mineOf=u.version||S.have;return 'latest'},
+  found:u=>{S.known=true;S.next=u.version;S.news=u.notes;return 'found'}, latest:()=>{S.known=false;return 'latest'},
   loading:u=>{S.prog=u.step;return 'loading'}, cancelled:()=>'found'};
 window.motekey={
-  press,hold:mine,
+  press,mine,hold(){if(onUpdates())Native.notes()},
   apps(list){ // [{pkg, label, stamp}] of everything that can be opened
     list.sort((a,b)=>a.label.localeCompare(b.label));letters.clear();
     const was=S.scene==='pick'?opts()[S.row].app:null;
@@ -286,7 +285,7 @@ window.motekey={
   remote(who){S.who=who;$('rname').textContent=who?who.name:'';$('rname').parentNode.hidden=!who;if(S.scene)draw()},
   update(u){ // quiet: the check made when motekey opens, which only speaks up when there is something new
     if(u.quiet&&(u.is!=='found'||S.job||S.upd!=='idle'))return;
-    S.job=u.is==='loading'?'loading':null;S.upd=news[u.is]?news[u.is](u):u.is;if(S.scene)draw();if(S.want){S.want=false;mine()}},
+    S.job=u.is==='loading'?'loading':null;const now=news[u.is]?news[u.is](u):u.is;if(S.upd!=='mine')S.upd=now;if(S.scene)draw()},
   open(){if(S.scene==='pick'||S.scene==='done')grow(false);const first=start.first&&!S.welcomed;stopTour();S.upd=rest();splash(first?'first':'open')},
   back(){if(S.upd==='confirm')setTimeout(()=>{if(S.upd==='confirm'){S.upd=rest();draw()}},1500)}, // Android's install screen was left
 };
