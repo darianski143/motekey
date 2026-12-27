@@ -84,7 +84,8 @@ let turn=0,busy=false;
 function dance(){if(busy||matchMedia('(prefers-reduced-motion:reduce)').matches)return;busy=true;const f=PLAY[turn++%PLAY.length];
  Promise.allSettled(DOT.map((d,i)=>{const[k,duration,delay,easing=E]=f(i);return d.animate(k,{duration,delay,easing,fill:'backwards'}).finished})).then(()=>busy=false)}
 /* The logo itself flies to the middle and grows */
-function place(){if(!M.classList.contains('made')||M.classList.contains('logs'))return L.style.transform='';const m=M.getBoundingClientRect(),t=$('spot').getBoundingClientRect(),w=L.firstElementChild.clientWidth||L.offsetWidth;let x=0,y=0;for(let e=L;e&&e!==M;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}
+function place(){if(!M.classList.contains('made'))return L.style.transform='';const m=M.getBoundingClientRect(),t=$('spot').getBoundingClientRect(),w=L.firstElementChild.clientWidth||L.offsetWidth;let x=0,y=0;for(let e=L;e&&e!==M;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}
+ if(M.classList.contains('logs'))return L.style.transform=`translateY(${parseFloat(getComputedStyle(M).paddingTop)-7-y}px)`; // the corner, also where the picture stands above the text
  L.style.transform=`translate(${t.left-m.left-x}px,${t.top-m.top-y-7}px) scale(${t.width/w})`}
 new ResizeObserver(place).observe(M);
 function flip(on){const was=M.classList.contains('made');M.classList.remove('logs');$('log').inert=true;$('news').textContent='';M.classList.toggle('made',on);$('about').inert=!on;for(const e of[$('t'),$('a'),document.querySelector('.right')])e.inert=on;L.setAttribute('aria-expanded',on);place();if(on)dance();if(on)$('back').focus({preventScroll:true});else if(was)L.focus({preventScroll:true})}

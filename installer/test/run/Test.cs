@@ -10,6 +10,7 @@ static class Test
 {
     static string fake;
     static int failed;
+    static readonly SemaphoreSlim free = new SemaphoreSlim(4); // more at once and a small PC is too slow to answer in time
 
     static async Task<int> Main(string[] a)
     {
@@ -26,6 +27,12 @@ static class Test
     }
 
     static async Task Try(string scenario, string want, string code = "482913", bool byHand = false)
+    {
+        await free.WaitAsync();
+        try { await Run(scenario, want, code, byHand); } finally { free.Release(); }
+    }
+
+    static async Task Run(string scenario, string want, string code, bool byHand)
     {
         var dir = Path.Combine(Path.GetTempPath(), "motekey-test-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir + "-tv");
