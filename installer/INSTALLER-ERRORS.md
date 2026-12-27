@@ -11,7 +11,7 @@ The installer shows a code when something goes wrong. The first digit is the ste
 | **MK-22** | motekey did not download | Check that this PC is online and that you can open github.com, then try again. |
 | **MK-23** | The download is damaged | The file does not match the original, so it was not installed. Try again to download it once more. |
 | **MK-31** | Your TV is out of space | Uninstall an app you no longer use on the TV, then try again. |
-| **MK-32** | The TV blocked motekey | If the TV asks something, choose Allow. Do not turn off Play Protect. If it still says no, send us the details. |
+| **MK-32** | The TV blocked motekey | Try again and look at the TV. If it says Unsafe app blocked, press More details, then Install anyway. Do not turn off Play Protect. If there is no Install anyway, send us the details. |
 | **MK-33** | Another motekey is in the way | The TV has a motekey from a different source. Uninstall it on the TV, then try again. Your button choices will be lost. |
 | **MK-39** | The TV did not install motekey | Restart the TV, turn Wireless debugging on again and try once more. |
 | **MK-41** | motekey can't start by itself | motekey is installed, but the TV did not let it start by itself, so your buttons won't change yet. Restart the TV and try again. |

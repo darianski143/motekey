@@ -4,7 +4,7 @@ const once=c=>{if(mode!==c)return null;mode='ok';document.getElementById('case')
 window.demo=async(op,a)=>{switch(op){
  case'info':return{version:'1.0',pc:'Windows 11'};
  case'releases':await wait(700);return{all:JSON.stringify([
-  {tag_name:'v1.0.1',published_at:'2026-12-27T11:12:15Z',assets:mode==='new'?[{name:'motekey-installer.exe',label:'motekey installer 1.1',browser_download_url:'https://github.com/razandtim/motekey/releases/latest'}]:[],body:'A small update.\n\n- The logo now has seven start animations, a different one each time you open motekey\n\nHow to install: https://github.com/razandtim/motekey#install'},
+  {tag_name:'v1.0.1',published_at:'2026-12-27T11:12:15Z',assets:mode==='new'?[{name:'motekey-installer.zip',label:'motekey installer 1.1',browser_download_url:'https://github.com/razandtim/motekey/releases/latest'}]:[],body:'A small update.\n\n- The logo now has seven start animations, a different one each time you open motekey\n\nHow to install: https://github.com/razandtim/motekey#install'},
   {tag_name:'v1.0',published_at:'2026-12-27T01:50:58Z',assets:[],body:"The first full version of motekey.\n\n- A new look, with your remote on screen that lights up as you press\n- A short tutorial the first time you open motekey\n- See each app's icon, and your remote's name from Bluetooth\n- Updates with release notes, right inside motekey"},
   {tag_name:'v0.0.1',published_at:'2026-12-26T22:44:38Z',assets:[],body:'First release. Remap the 6 app buttons on a TCL Google TV remote.'}])};
  case'history':await wait(500);return{all:window.history1};

@@ -9,7 +9,7 @@ const ERR=[["MK-11", "The TV was not found", "We can't find your TV", "Check tha
 ["MK-22", "motekey does not download", "motekey did not download", "Check that this PC is online and that you can open github.com, then try again.", "HTTP error 503"],
 ["MK-23", "The download is damaged", "The download is damaged", "The file does not match the original, so it was not installed. Try again to download it once more.", "checksum does not match"],
 ["MK-31", "The TV is full", "Your TV is out of space", "Uninstall an app you no longer use on the TV, then try again.", "INSTALL_FAILED_INSUFFICIENT_STORAGE"],
-["MK-32", "The TV refuses the install", "The TV blocked motekey", "If the TV asks something, choose Allow. Do not turn off Play Protect. If it still says no, send us the details.", "INSTALL_FAILED_VERIFICATION_FAILURE"],
+["MK-32", "The TV refuses the install", "The TV blocked motekey", "Try again and look at the TV. If it says Unsafe app blocked, press More details, then Install anyway. Do not turn off Play Protect. If there is no Install anyway, send us the details.", "INSTALL_FAILED_VERIFICATION_FAILURE"],
 ["MK-33", "Another motekey is on the TV", "Another motekey is in the way", "The TV has a motekey from a different source. Uninstall it on the TV, then try again. Your button choices will be lost.", "INSTALL_FAILED_UPDATE_INCOMPATIBLE"],
 ["MK-39", "The install fails another way", "The TV did not install motekey", "Restart the TV, turn Wireless debugging on again and try once more.", "INSTALL_FAILED_INTERNAL_ERROR"],
 ["MK-41", "The TV blocks auto-start", "motekey can't start by itself", "motekey is installed, but the TV did not let it start by itself, so your buttons won't change yet. Restart the TV and try again.", "AUTO_START: ignore"],
@@ -59,7 +59,7 @@ const S=[
    i.value=code='';paint();tell(`${err('MK-12')[2]}. ${err('MK-12')[3]} (MK-12)`,1);i.focus()};
   if(byHand){$('c').insertAdjacentHTML('afterend','<div class="f"><label>Port under the code<input id="pairport" inputmode="numeric" placeholder="41235" autocomplete="off" maxlength="5"></label></div>');acts([['Pair',pair]])}
   i.focus({preventScroll:true});i.oninput=()=>{i.value=code=i.value.replace(/\D/g,'').slice(0,6);if(code)tell(looking);paint();if(code.length===6&&!byHand)pair()}}},
-{t:`<h1>Installing motekey</h1><p id="s">Leave the TV on. If it asks you something, choose <b>Allow</b>.</p>`,a:[],p:checks,
+{t:`<h1>Installing motekey</h1><p id="s">Look at your TV now, it may ask you something.</p><p>If the TV says <b>Unsafe app blocked</b>, press <b>More details</b>, then <b>Install anyway</b>.</p><p class="small">For any other question, choose <b>Allow</b>.</p>`,a:[],p:checks,
  async on(mine){const d=[...document.querySelectorAll('.dots div')],first=from;from=0;
   for(let i=first;i<=6;i++){d.forEach((e,k)=>{e.classList.toggle('y',k<i);e.classList.toggle('now',k===i)});if(i===6)break;
    const[r]=await Promise.all([host('step',{n:i}),new Promise(f=>setTimeout(f,500))]);if(mine!==run)return;
@@ -102,7 +102,7 @@ const newer=(a,b)=>{const[x,y]=[a,b].map(v=>v.split('.').map(Number));for(let i=
 let found=null,shown=0,opener=null;
 async function releases(){const r=await host('releases');let all;try{all=r.code?null:JSON.parse(r.all)}catch{}if(!all||!all.length)return null;
  // the installer's own version is the label of its file, such as "motekey installer 1.1"
- found=all.flatMap(r=>r.assets).filter(a=>a.name==='motekey-installer.exe').map(a=>({url:a.browser_download_url,v:(/[\d.]+$/.exec(a.label||'')||[''])[0]})).find(a=>a.v&&newer(a.v,info.version))||null;
+ found=all.flatMap(r=>r.assets).filter(a=>a.name==='motekey-installer.zip').map(a=>({url:a.browser_download_url,v:(/[\d.]+$/.exec(a.label||'')||[''])[0]})).find(a=>a.v&&newer(a.v,info.version))||null;
  M.classList.toggle('new',!!found);L.title=found?`Installer ${found.v} is here`:'';about({app:all[0].tag_name.replace(/^v/,'')});return all}
 const offline='GitHub did not answer. Check that this PC is online, then try again.';
 $('upd').onclick=async()=>{const n=$('news'),b=$('upd');if(b.disabled)return;b.disabled=true;n.textContent='Checking';dance();const all=await releases();b.disabled=false;

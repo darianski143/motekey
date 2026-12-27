@@ -247,7 +247,8 @@ namespace Motekey
         /// <summary>TCL stops new apps from starting by themselves. This allows motekey, and only motekey.</summary>
         async Task AutoStart()
         {
-            var said = await Shell("appops set " + Pkg + " AUTO_START allow; appops write-settings; appops get " + Pkg + " AUTO_START");
+            // Lets motekey read the remote's name from the Bluetooth menu. 1.0.1 and older do not ask for it, and Android 11 and older do not know it
+            var said = await Shell("pm grant " + Pkg + " android.permission.BLUETOOTH_CONNECT >/dev/null 2>&1; appops set " + Pkg + " AUTO_START allow; appops write-settings; appops get " + Pkg + " AUTO_START");
             // TVs without this setting answer with an error, and need nothing
             var now = Regex.Match(said, @"AUTO_START: (ignore|deny)");
             if (now.Success) throw new Fail("MK-41", now.Value);
