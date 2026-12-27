@@ -60,7 +60,12 @@ Tested on one TV so far: **TCL 50C6K** (Android 14) with the **RC833A** Bluetoot
 
 ## Install
 
-You can do it all on the TV, with the remote.
+> [!IMPORTANT]
+> **On the TCL 50C6K, install with a computer**, once: see [Install with a computer](#install-with-a-computer). TCL stops new apps from starting by themselves, and this model does not show the setting that allows it. Later updates need no computer.
+
+### Install on the TV
+
+This is for TVs that have the **Auto Launch** page. Check first: **Safety Guard > Permission Shield > Auto Launch**. We have not tested this way on a TV yet.
 
 **1. Get motekey**
 
@@ -76,18 +81,15 @@ Or download `motekey.apk` from the [latest release](https://github.com/razandtim
 
 **2. Let it start by itself**
 
-TCL stops new apps from starting by themselves, so motekey would be switched on but never run. On the TV, open **Safety Guard > Permission Shield > Auto Launch** and turn on **motekey**. The names can differ a little between models.
+Open **Safety Guard > Permission Shield > Auto Launch** and turn on **motekey**. The names can differ a little between models. If you only see "Sensitive Permissions" there, install with a computer.
 
 **3. Turn it on**
 
 Open motekey and follow the tutorial. Then press OK on **motekey is off** and turn motekey on in the Accessibility settings. When it says **motekey is on**, choose your apps.
 
-<details>
-<summary><b>If that does not work: install with a computer (ADB)</b></summary>
+### Install with a computer
 
-<br>
-
-Some TVs hide the Auto Launch page, or do not let you turn on Accessibility for apps from outside Google Play. This script installs motekey, allows it to start and turns it on. You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)), on the same network as the TV.
+This script installs motekey, allows it to start and turns it on. It also works if you already installed motekey on the TV. You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)), on the same network as the TV.
 
 1. On the TV, open Settings > System > About and press OK 7 times on "Android TV OS build".
 2. In System > Developer options, turn on **Wireless debugging**, then pair the computer with `adb pair`.
@@ -98,8 +100,6 @@ Some TVs hide the Auto Launch page, or do not let you turn on Accessibility for 
    ```
 
 4. Turn debugging off again. motekey does not need it.
-
-</details>
 
 ### Update
 
@@ -114,7 +114,7 @@ Uninstall it like any other app, in the TV's Settings > Apps. Your buttons go ba
 | motekey says | What to do |
 |---|---|
 | **motekey is off** | Press OK on it and turn motekey on in the Accessibility settings. If the TV does not let you, install with a computer. |
-| **Not started yet** | The TV is stopping it from starting. Allow it in Safety Guard (step 2), or install with a computer. |
+| **Not started yet** | The TV is stopping it from starting. Allow it under Auto Launch in Safety Guard, or [install with a computer](#install-with-a-computer). |
 | **Not installed**, under a button | That app was removed from the TV. Choose another one, or install it again. |
 
 ## Privacy
