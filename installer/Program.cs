@@ -39,6 +39,9 @@ namespace Motekey
             Run();
         }
 
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string file);
+        [DllImport("kernel32.dll")] static extern bool FreeLibrary(IntPtr library);
+
         static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
 
         /// <summary>Folders of installers that were stopped before they could tidy up.</summary>
@@ -75,8 +78,10 @@ namespace Motekey
                 }
                 Application.Run(new Window(installer, ui));
             }
-            for (var i = 0; i < 10 && Directory.Exists(Temp); i++) // the browser lets go of its files a moment later
+            for (var i = 0; i < 20 && Directory.Exists(Temp); i++) // the browser lets go of its files a moment later
             {
+                var loader = GetModuleHandle(Path.Combine(Temp, "WebView2Loader.dll")); // nothing needs it any more, and Windows keeps the file of a loaded library
+                if (loader != IntPtr.Zero) FreeLibrary(loader);
                 try { Directory.Delete(Temp, true); }
                 catch (IOException) { Thread.Sleep(300); } catch (UnauthorizedAccessException) { Thread.Sleep(300); }
             }

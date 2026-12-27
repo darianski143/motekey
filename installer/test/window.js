@@ -26,6 +26,8 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
   must(/motekey \d/.test(await p.locator('#news').textContent()), 'Updates: ' + await p.locator('#news').textContent());
   await p.locator('.ver').last().click(); await p.waitForSelector('#all article'); must(await p.locator('#all article').count() >= 3, 'the list of all versions'); await wait(700); shot('1b-versions');
   await p.click('#unlog'); await p.click('#back'); await wait(500);
+  await p.click('#logo'); await p.locator('.ver').last().click(); await p.locator('.pick').first().click(); await h1('Put motekey 1.0 on your TV'); must(true, 'an older version can be chosen'); await wait(600); shot('1c-older');
+  await p.click('text=Use the newest instead'); await h1('Put motekey on your TV'); await wait(300);
   await p.click('text=Start'); await p.click('text=Done');
   await p.waitForFunction(() => /Looking/.test(document.getElementById('w').textContent) || document.querySelector('.tag'), null, {timeout: 60000});
   must(await p.locator('.tag').count() === 0, "Google's tools are here and their server runs"); shot('2-looking');
@@ -39,6 +41,6 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
   await h1('motekey is on your TV').catch(async () => { shot('stuck'); must(false, 'stopped at: ' + await p.locator('main').innerText()); }); must(!process.exitCode, 'installed on the pretend TV'); shot('4-installed');
   await p.click('text=Turn them off'); await h1('All done'); must(true, 'turned off'); await p.click('#a .go');
   for (let i = 0; i < 40 && !closed; i++) await wait(250);
-  must(closed, 'the window closes'); must(!fs.existsSync(dir), 'its folder is gone'); console.log('adb key after:', fs.existsSync(key));
+  must(closed, 'the window closes'); const left = fs.existsSync(dir) ? fs.readdirSync(dir, {recursive: true}) : null; must(!left, 'its folder is gone' + (left ? ', but it holds ' + left.slice(0, 20) : '')); console.log('adb key after:', fs.existsSync(key));
   must(!/adb\.exe/.test(execSync('tasklist').toString()), 'no adb is left running'); process.exit();
 })().catch(e => { console.log('FAIL ', e.message); try { shot('error'); } catch {} process.exit(1); });
