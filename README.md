@@ -129,6 +129,14 @@ On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run i
 
 The screen is a web page in [`screen/`](screen), shown in a WebView. Its font is [Outfit](https://github.com/Outfitio/Outfit-Fonts), under the [SIL Open Font License](screen/Outfit-OFL.txt).
 
+## License
+
+Copyright (C) 2026 Razvan Andrei Timofte
+
+motekey is free software under the [GNU General Public License v3.0](LICENSE). You may use, change and share it. If you share a changed version, share its code under the same license. It comes with no warranty.
+
+The Outfit font has its own license, the [SIL Open Font License](screen/Outfit-OFL.txt).
+
 ## Credits
 
 <p align="center">
