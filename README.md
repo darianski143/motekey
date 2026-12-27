@@ -1,15 +1,50 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/motekey-logo-dark.svg">
-  <img src="assets/motekey-logo.svg" alt="motekey" width="420">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/motekey-logo-dark.svg">
+    <img src="assets/motekey-logo.svg" alt="motekey" width="420">
+  </picture>
+</p>
 
-**Hotkeys for your TV remote.** motekey changes which app opens when you press the app buttons (Netflix, Prime Video, YouTube and so on) on a (TCL) Google TV remote.
+<p align="center"><b>Hotkeys for your TV remote</b><br>Tired of a button you never use? Make it open the app you want.</p>
 
-Press TCL Channel, get Stremio. Press YouTube, get SmartTube. No root needed.
+<p align="center">
+  <a href="https://github.com/razandtim/motekey/releases/latest"><b>Download</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="#works-with">Works with</a> ·
+  <a href="#privacy">Privacy</a>
+</p>
+
+<p align="center"><img src="assets/screens/demo.gif" alt="Choosing Kodi for the Media Player button in motekey" width="800"></p>
+
+Your TV remote has buttons for Netflix, Prime Video, YouTube and other apps. motekey changes what they open. Press Netflix, get Stremio. Press YouTube, get SmartTube. No root needed.
+
+## What it does
+
+- **Six buttons, your apps.** Choose any app installed on the TV for each app button, or leave the button as it was.
+- **Works from any screen.** The buttons open your apps wherever you are on the TV.
+- **Shows your own remote.** It lights up as you press, with the name it has in the TV's Bluetooth menu.
+- **Easy to undo.** Choose "TV default" and the button does what it always did.
+- **Easy to update.** motekey tells you when there is a new version, with its release notes.
+
+| | |
+|:---:|:---:|
+| <img src="assets/screens/home.png" alt="The main screen: six dots, one for each app button, next to a drawing of the remote"><br>**Six dots, six buttons** | <img src="assets/screens/choose-app.png" alt="The list of installed apps for the Netflix button"><br>**Choose any app on your TV** |
+| <img src="assets/screens/menu.png" alt="The menu: Updates, Show remote, Tutorial and About"><br>**A small menu** | <img src="assets/screens/update.png" alt="A new version with its release notes"><br>**Updates with release notes** |
+
+<sub>Sample apps, and an example of an update. On your TV you see the apps you have.</sub>
+
+### The first time you open it
+
+A short tutorial lets you practice on the real screen. It is only practice, so your buttons stay as they are.
+
+<p align="center"><img src="assets/screens/first-run.gif" alt="The first start: a short tutorial, then Welcome to motekey" width="800"></p>
 
 ## Works with
 
 Tested on one TV so far: **TCL 50C6K** (Android 14) with the **RC833A** Bluetooth remote. Other TCL models may use the same button codes, but they are untested.
+
+<details>
+<summary>Button codes</summary>
 
 | Button | Key code |
 |---|---|
@@ -20,36 +55,46 @@ Tested on one TV so far: **TCL 50C6K** (Android 14) with the **RC833A** Bluetoot
 | TCL Channel | 4020 |
 | Disney+ | 4141 |
 
+</details>
+
 ## Install
 
 You need a Windows PC with `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)) on the same network as the TV.
 
 1. On the TV, open Settings > System > About and press OK 7 times on "Android TV OS build".
 2. In System > Developer options, turn on **Wireless debugging**, then pair the PC with `adb pair`.
-3. Download [`tools/install.ps1`](tools/install.ps1) and run:
+3. Download [`tools/install.ps1`](tools/install.ps1) and run it. It downloads the latest motekey for you.
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File install.ps1 -Adb "C:\path\to\adb.exe" -Tv "TV_IP:PORT"
    ```
 
-4. Open motekey on the TV. A short tutorial shows how to choose the app each button opens.
+4. motekey opens on the TV. Follow the tutorial, then choose your apps.
 5. Turn debugging off again. motekey does not need it.
 
-Why ADB? TCL stops newly installed apps from starting by themselves, so the service would be switched on but never run. The script allows auto-start for motekey only. To remove the app, run the same command with `-Uninstall`.
+**Why ADB?** TCL stops newly installed apps from starting by themselves, so motekey would be switched on but never run. The script allows auto-start for motekey only.
 
-## Update
+**Update:** when a new version is out, the Menu button gets a yellow dot. Open **Menu > New update**. Android asks you to allow installs from motekey the first time.
 
-motekey checks for a new version when you open it. You can also select **Menu > Updates**. Android asks you to allow installs from motekey the first time.
+**Remove:** run the same command with `-Uninstall`.
+
+## If something does not work
+
+| motekey says | What to do |
+|---|---|
+| **motekey is off** | Press OK on it and turn motekey on in Accessibility settings. |
+| **Not started yet** | The TV is blocking auto-start. Run `install.ps1` again. |
+| **Not installed**, under a button | That app was removed from the TV. Choose another one, or install it again. |
 
 ## Privacy
 
-- motekey uses Android's Accessibility service to notice the 6 buttons. It cannot read the screen and does not store key presses.
+- motekey uses Android's Accessibility service to notice the six buttons. It cannot read the screen and does not store key presses.
 - It uses the Bluetooth permission only to show your remote's name and model. Neither leaves the TV.
 - It goes online only to check for updates, when you open it or ask it to, and only to GitHub.
 
 ## Build
 
-On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run it. Pushing a tag such as `v0.0.1` builds, signs and publishes a release.
+On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run it. Pushing a tag such as `v1.0` builds, signs and publishes a release.
 
 The screen is a web page in [`screen/`](screen), shown in a WebView. Its font is [Outfit](https://github.com/Outfitio/Outfit-Fonts), under the [SIL Open Font License](screen/Outfit-OFL.txt).
 
@@ -62,4 +107,6 @@ The screen is a web page in [`screen/`](screen), shown in a WebView. Its font is
   </picture>
 </p>
 
-<p align="center"><sub><i>motekey is an independent project, not affiliated with TCL, Google or any other brand mentioned here.</i></sub></p>
+<p align="center">Developed by Razvan Andrei Timofte</p>
+
+<p align="center"><sub><i>motekey is an independent project, not affiliated with TCL, Google or any other brand mentioned here. App names and icons belong to their owners.</i></sub></p>
