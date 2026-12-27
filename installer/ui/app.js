@@ -73,6 +73,8 @@ const S=[
  a:[['Turn them off',async()=>{const mine=run;acts([]);$('t').insertAdjacentHTML('beforeend',wait('Turning them off'));const r=await host('off');if(mine!==run)return;r.code?fail({code:'MK-71',said:r.said}):allset()}],['Keep them on',()=>allset(1)]],
  p:()=>tv(`<div class="home"><img src="logo.svg" alt=""><div class="on2"><i></i>motekey is on</div></div>`),
  on(){if(!off)return;$('t').querySelector('h1').textContent='motekey is installed';$('t').insertAdjacentHTML('beforeend',note());document.querySelector('.on2').remove()}}];
+// the white frame shows where the keyboard is, so it stays away while a mouse is used
+addEventListener('pointerdown',()=>document.body.classList.add('mouse'),true);addEventListener('keydown',()=>document.body.classList.remove('mouse'),true);
 const L=$('logo'),M=document.querySelector('main'),DOT=[...L.querySelectorAll('path')].slice(0,6);
 /* Dot animations, one after another. Dots sit 18.75 apart sideways and 19.5 down, in the logo's own units. */
 const X=i=>(i%3)*18.75,Y=i=>(i>2)*19.5,RING=[0,1,2,5,4,3],at=(x,y,s=1)=>`translate(${x}px,${y}px) scale(${s})`,E='ease-in-out';
