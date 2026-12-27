@@ -9,7 +9,6 @@
 
 <p align="center">
   <a href="https://github.com/razandtim/motekey/releases/latest"><b>Download</b></a> ·
-  <a href="https://aftv.news/6678255">Downloader code <b>6678255</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#works-with">Works with</a> ·
   <a href="#privacy">Privacy</a>
@@ -61,11 +60,27 @@ Tested on one TV so far: **TCL 50C6K** (Android 14) with the **RC833A** Bluetoot
 ## Install
 
 > [!IMPORTANT]
-> **On the TCL 50C6K, install with a computer**, once: see [Install with a computer](#install-with-a-computer). TCL stops new apps from starting by themselves, and this model does not show the setting that allows it. Later updates need no computer.
+> **Install with a computer**. Later updates are made to work inside motekey, on the TV.
+>
+> In some countries, Google Play Protect blocks motekey when you download it on the TV, with "App blocked to protect your device". This happens to apps downloaded outside Google Play that use Accessibility, and motekey needs Accessibility to notice the buttons. TCL also stops new apps from starting by themselves, and the C6K series does not show the setting that allows it.
 
-### Install on the TV
+### Install with a computer
 
-This is for TVs that have the **Auto Launch** page. Check first: **Safety Guard > Permission Shield > Auto Launch**. We have not tested this way on a TV yet.
+This script installs motekey, allows it to start and turns it on. It also works if you already installed motekey on the TV. You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)), on the same network as the TV.
+
+1. On the TV, open Settings > System > About and press OK 7 times on "Android TV OS build".
+2. In System > Developer options, turn on **Wireless debugging**, then pair the computer with `adb pair`.
+3. Download [`tools/install.ps1`](tools/install.ps1) and run it. It downloads the latest motekey for you.
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File install.ps1 -Adb "C:\path\to\adb.exe" -Tv "TV_IP:PORT"
+   ```
+
+4. Turn debugging off again. motekey does not need it.
+
+### Install on the TV (does not work everywhere)
+
+This is only for TVs that have the **Auto Launch** page (**Safety Guard > Permission Shield > Auto Launch**), in countries where Play Protect does not block it. On a TCL 55C6K in Romania it was blocked.
 
 **1. Get motekey**
 
@@ -87,20 +102,6 @@ Open **Safety Guard > Permission Shield > Auto Launch** and turn on **motekey**.
 
 Open motekey and follow the tutorial. Then press OK on **motekey is off** and turn motekey on in the Accessibility settings. When it says **motekey is on**, choose your apps.
 
-### Install with a computer
-
-This script installs motekey, allows it to start and turns it on. It also works if you already installed motekey on the TV. You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)), on the same network as the TV.
-
-1. On the TV, open Settings > System > About and press OK 7 times on "Android TV OS build".
-2. In System > Developer options, turn on **Wireless debugging**, then pair the computer with `adb pair`.
-3. Download [`tools/install.ps1`](tools/install.ps1) and run it. It downloads the latest motekey for you.
-
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File install.ps1 -Adb "C:\path\to\adb.exe" -Tv "TV_IP:PORT"
-   ```
-
-4. Turn debugging off again. motekey does not need it.
-
 ### Update
 
 When a new version is out, the Menu button gets a yellow dot. Open **Menu > New update**. Android asks you to allow installs from motekey the first time.
@@ -111,8 +112,9 @@ Uninstall it like any other app, in the TV's Settings > Apps. Your buttons go ba
 
 ## If something does not work
 
-| motekey says | What to do |
+| You see | What to do |
 |---|---|
+| **App blocked to protect your device**, from Play Protect | Do not turn Play Protect off. [Install with a computer](#install-with-a-computer) instead. |
 | **motekey is off** | Press OK on it and turn motekey on in the Accessibility settings. If the TV does not let you, install with a computer. |
 | **Not started yet** | The TV is stopping it from starting. Allow it under Auto Launch in Safety Guard, or [install with a computer](#install-with-a-computer). |
 | **Not installed**, under a button | That app was removed from the TV. Choose another one, or install it again. |
