@@ -9,6 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/razandtim/motekey/releases/latest"><b>Download</b></a> ·
+  <a href="https://aftv.news/6678255">Downloader code <b>6678255</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#works-with">Works with</a> ·
   <a href="#privacy">Privacy</a>
@@ -63,11 +64,11 @@ You can do it all on the TV, with the remote.
 
 **1. Get motekey**
 
-Install [Downloader by AFTVnews](https://www.aftvnews.com/downloader/) from Google Play on your TV, open it and enter:
+Install [Downloader by AFTVnews](https://www.aftvnews.com/downloader/) from Google Play on your TV, open it and enter this code:
 
-```
-github.com/razandtim/motekey/releases/latest/download/motekey.apk
-```
+<h3 align="center"><a href="https://aftv.news/6678255">6678255</a></h3>
+
+It always downloads the latest version.
 
 The TV asks you to allow installs from Downloader the first time. Allow it, then choose **Install**.
 
