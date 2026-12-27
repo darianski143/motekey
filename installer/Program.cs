@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Net;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace Motekey
+{
+    /// <summary>The window. It shows the files in ui/ and does what app.js asks for.</summary>
+    static class Program
+    {
+        const string Home = "installer.motekey.invalid", Title = "motekey installer";
+        static readonly string Temp = Path.Combine(Path.GetTempPath(), "motekey-installer-" + Process.GetCurrentProcess().Id);
+
+        [STAThread]
+        static void Main()
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            AppDomain.CurrentDomain.AssemblyResolve += (s, e) => // the WebView2 libraries are inside this file
+            {
+                using (var from = Resource(new AssemblyName(e.Name).Name + ".dll"))
+                {
+                    if (from == null) return null;
+                    var all = new MemoryStream();
+                    from.CopyTo(all);
+                    return Assembly.Load(all.ToArray());
+                }
+            };
+            RemoveOld();
+            Run();
+        }
+
+        static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
+
+        /// <summary>Folders of installers that were stopped before they could tidy up.</summary>
+        static void RemoveOld()
+        {
+            foreach (var d in Directory.GetDirectories(Path.GetTempPath(), "motekey-installer-*"))
+            {
+                int id;
+                if (!int.TryParse(d.Substring(d.LastIndexOf('-') + 1), out id)) continue;
+                try { using (Process.GetProcessById(id)) continue; } catch (ArgumentException) { } // still open, or gone
+                try { Directory.Delete(d, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        static void Run() // apart from Main, so that WebView2 is looked up only once we can hand it over
+        {
+            Application.EnableVisualStyles();
+            var ui = Path.Combine(Temp, "ui");
+            Directory.CreateDirectory(ui);
+            foreach (var name in Assembly.GetExecutingAssembly().GetManifestResourceNames())
+            {
+                var to = name.StartsWith("ui/") ? Path.Combine(ui, name.Substring(3)) : name == "WebView2Loader.dll" ? Path.Combine(Temp, name) : null;
+                if (to != null) using (var from = Resource(name)) using (var f = File.Create(to)) from.CopyTo(f);
+            }
+            CoreWebView2Environment.SetLoaderDllFolderPath(Temp);
+            using (var installer = new Installer(Path.Combine(Temp, "tv")))
+            {
+                try { CoreWebView2Environment.GetAvailableBrowserVersionString(); }
+                catch (WebView2RuntimeNotFoundException)
+                {
+                    if (MessageBox.Show("This needs Microsoft's WebView2, which is not on this PC.\n\nOpen Microsoft's download page?", Title, MessageBoxButtons.YesNo) == DialogResult.Yes)
+                        Process.Start("https://developer.microsoft.com/microsoft-edge/webview2/#download");
+                    return;
+                }
+                Application.Run(new Window(installer, ui));
+            }
+            for (var i = 0; i < 10 && Directory.Exists(Temp); i++) // the browser lets go of its files a moment later
+            {
+                try { Directory.Delete(Temp, true); }
+                catch (IOException) { Thread.Sleep(300); } catch (UnauthorizedAccessException) { Thread.Sleep(300); }
+            }
+        }
+
+        sealed class Window : Form
+        {
+            readonly Installer installer;
+            readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x14, 0x21, 0x3d) };
+            readonly JavaScriptSerializer json = new JavaScriptSerializer();
+            CancellationTokenSource looking = new CancellationTokenSource();
+
+            [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
+
+            public Window(Installer installer, string ui)
+            {
+                this.installer = installer;
+                Text = Title;
+                BackColor = view.DefaultBackgroundColor;
+                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                StartPosition = FormStartPosition.CenterScreen;
+                AutoScaleMode = AutoScaleMode.Dpi;
+                AutoScaleDimensions = new SizeF(96, 96);
+                ClientSize = new Size(1040, 600);
+                MinimumSize = new Size(420, 500);
+                Controls.Add(view);
+                Load += async (s, e) =>
+                {
+                    try { await Show(ui); }
+                    catch (Exception x) { MessageBox.Show("The installer could not open its window.\n\n" + x.Message, Title); Close(); }
+                };
+                FormClosing += (s, e) => looking.Cancel();
+            }
+
+            protected override void OnHandleCreated(EventArgs e)
+            {
+                base.OnHandleCreated(e);
+                int dark = 1, navy = 0x2b160d; // BGR. Older versions of Windows ignore these
+                DwmSetWindowAttribute(Handle, 20, ref dark, 4);
+                DwmSetWindowAttribute(Handle, 35, ref navy, 4);
+            }
+
+            async Task Show(string ui)
+            {
+                await view.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(Temp, "browser")));
+                var web = view.CoreWebView2;
+                web.Settings.AreDevToolsEnabled = web.Settings.AreDefaultContextMenusEnabled = false;
+                web.Settings.IsStatusBarEnabled = web.Settings.IsZoomControlEnabled = false;
+                web.SetVirtualHostNameToFolderMapping(Home, ui, CoreWebView2HostResourceAccessKind.Deny);
+                web.NavigationStarting += (s, e) => e.Cancel = !e.Uri.StartsWith("https://" + Home + "/");
+                web.NewWindowRequested += (s, e) => // links go to the person's own browser
+                {
+                    e.Handled = true;
+                    if (e.Uri.StartsWith("https://github.com/razandtim/") || e.Uri.StartsWith("https://developer.android.com/")) Process.Start(e.Uri);
+                };
+                web.WebMessageReceived += async (s, e) =>
+                {
+                    if (!e.Source.StartsWith("https://" + Home + "/")) return;
+                    var ask = json.Deserialize<Dictionary<string, object>>(e.WebMessageAsJson);
+                    Dictionary<string, object> answer;
+                    try { answer = await Do((string)ask["op"], k => ask.ContainsKey(k) ? Convert.ToString(ask[k]) : ""); }
+                    catch (Fail f) { answer = new Dictionary<string, object> { { "code", f.Code }, { "said", f.Message } }; }
+                    catch (OperationCanceledException) { answer = new Dictionary<string, object> { { "code", "MK-11" }, { "said", "stopped" } }; }
+                    catch (Exception x) { answer = new Dictionary<string, object> { { "code", "MK-99" }, { "said", x.GetType().Name } }; }
+                    answer["id"] = ask["id"];
+                    if (!IsDisposed && view.CoreWebView2 != null) view.CoreWebView2.PostWebMessageAsJson(json.Serialize(answer));
+                };
+                web.Navigate("https://" + Home + "/index.html");
+            }
+
+            async Task<Dictionary<string, object>> Do(string op, Func<string, string> arg)
+            {
+                var answer = new Dictionary<string, object>();
+                switch (op)
+                {
+                    case "info":
+                        answer["version"] = Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
+                        answer["pc"] = Pc();
+                        answer["app"] = await installer.LatestVersion();
+                        break;
+                    case "prepare": await installer.Prepare(); break;
+                    case "find":
+                        StopLooking();
+                        await installer.Find(looking.Token);
+                        break;
+                    case "address": StopLooking(); installer.Address(arg("ip"), arg("port")); break;
+                    case "pair": await installer.Pair(arg("code"), arg("port")); break;
+                    case "step":
+                        answer["on"] = await installer.Step(int.Parse(arg("n")));
+                        answer["tv"] = installer.TvName;
+                        answer["app"] = installer.Version;
+                        break;
+                    case "off": await installer.TurnOff(); break;
+                    case "forget": StopLooking(); await installer.Forget(); break;
+                    case "close": Close(); break;
+                }
+                return answer;
+            }
+
+            void StopLooking() { looking.Cancel(); looking = new CancellationTokenSource(); }
+
+            static string Pc()
+            {
+                using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
+                {
+                    int build;
+                    int.TryParse(Convert.ToString(k.GetValue("CurrentBuildNumber")), out build);
+                    return "Windows " + (build >= 22000 ? "11" : "10") + ", build " + build;
+                }
+            }
+        }
+    }
+}

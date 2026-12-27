@@ -1,0 +1,37 @@
+name: Installer
+on:
+  push:
+    paths: ['installer/**', '.github/workflows/installer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          dotnet build -c Release installer/motekey-installer.csproj
+          dotnet build -c Release installer/test/fake -o out/fake
+          Get-FileHash installer/bin/Release/net48/motekey-installer.exe | Format-List
+      - name: Keep the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: motekey-installer
+          path: installer/bin/Release/net48/motekey-installer.exe
+          retention-days: 14
+      - name: Try it against a pretend TV
+        run: |
+          dotnet run -c Release --project installer/test/run -- out/fake
+          if ($LASTEXITCODE) { exit 1 }
+          npm install --silent --prefix installer/test playwright-core@1.56.1
+          node installer/test/window.js installer/bin/Release/net48/motekey-installer.exe out/fake
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: '*.png'
+          if-no-files-found: ignore

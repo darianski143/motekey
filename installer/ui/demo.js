@@ -1,0 +1,17 @@
+/* Only for the preview in a browser (preview.sh): pretends to be the window and the TV. Not part of the installer. */
+{const wait=ms=>new Promise(f=>setTimeout(f,ms));let mode='ok';
+const once=c=>{if(mode!==c)return null;mode='ok';document.getElementById('case').value='ok';return{code:c}};
+window.demo=async(op,a)=>{switch(op){
+ case'info':return{version:'1.0',app:'1.0.1',pc:'Windows 11'};
+ case'prepare':await wait(600);return{};
+ case'find':await wait(2600);return once('MK-11')||{};
+ case'pair':await wait(700);return once('MK-12')||{};
+ case'step':{await wait(900);const n=mode==='MK-99'?1:mode==='MK-13'?0:mode>'MK-13'?+mode[3]-1:-1;return n===a.n&&once(mode)||(a.n===0?{tv:'TCL 55C6K, Android 14'}:{on:true})}
+ case'off':await wait(1300);return once('MK-71')||{};
+ case'close':location.reload();return new Promise(()=>{})}return{}};
+document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=`#try{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:15px}
+#try select{font:inherit;font-size:16px;color:#fff;min-height:44px;max-width:100%;padding:0 14px;border-radius:10px;border:2px solid #ffffff40;background:var(--navy)}
+#try p{flex-basis:100%;text-align:center;margin:0;font-size:15px;color:#fff}`;document.head.append(s);
+ document.body.insertAdjacentHTML('beforeend',`<div id="try"><p>This is a preview. Nothing gets installed.</p><label for="case">Try what happens when</label><select id="case"></select></div>`);const c=document.getElementById('case');
+ c.innerHTML='<option value="ok">All goes well</option>'+window.errors.map(e=>`<option value="${e[0]}">${e[0]}: ${e[1]}</option>`).join('');
+ c.onchange=()=>{mode=c.value;window.start(mode==='ok'?0:mode==='MK-11'?2:mode==='MK-12'?3:mode==='MK-71'?5:4)}})}
