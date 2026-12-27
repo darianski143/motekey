@@ -15,11 +15,17 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
     console.log(execSync(`powershell -NoProfile -Command "Get-Process motekey*,msedgewebview2 -EA 0 | Format-Table Id,ProcessName,MainWindowTitle -Auto | Out-String -Width 200; Get-CimInstance Win32_Process -Filter \\"name='msedgewebview2.exe'\\" | Select -First 1 -Expand CommandLine; Get-NetTCPConnection -LocalPort 9222 -EA 0 | Out-String; Get-WinEvent -LogName Application -MaxEvents 8 | Format-List ProviderName,Message | Out-String -Width 300"`).toString());
     throw new Error('no window');
   }
-  const p = b.contexts()[0].pages()[0]; p.on('pageerror', e => must(false, 'page error: ' + e.message));
+  let p; for (let i = 0; i < 40 && !p; i++) { p = b.contexts().flatMap(c => c.pages()).find(p => p.url().includes('installer.motekey')); await wait(250); }
+  if (!p) throw new Error('the window has no page');
+  p.on('pageerror', e => must(false, 'page error: ' + e.message));
   const h1 = t => p.waitForFunction(t => document.querySelector('#t h1').textContent === t, t, {timeout: 60000});
   await h1('Put motekey on your TV'); await wait(2500); shot('1-start');
   console.log('window', await p.evaluate(() => innerWidth + 'x' + innerHeight + ' at ' + devicePixelRatio), '| needs', await p.evaluate(() => document.documentElement.scrollHeight));
   must(await p.locator('#ver').textContent() === '1.0', 'installer version'); console.log('motekey', await p.locator('#app').textContent());
+  await p.click('#logo'); await p.click('#upd'); await p.waitForFunction(() => !['', 'Checking'].includes(document.getElementById('news').textContent));
+  must(/motekey \d/.test(await p.locator('#news').textContent()), 'Updates: ' + await p.locator('#news').textContent());
+  await p.locator('.ver').last().click(); await p.waitForSelector('#all article'); must(await p.locator('#all article').count() >= 3, 'the list of all versions'); await wait(700); shot('1b-versions');
+  await p.click('#unlog'); await p.click('#back'); await wait(500);
   await p.click('text=Start'); await p.click('text=Done');
   await p.waitForFunction(() => /Looking/.test(document.getElementById('w').textContent) || document.querySelector('.tag'), null, {timeout: 60000});
   must(await p.locator('.tag').count() === 0, "Google's tools are here and their server runs"); shot('2-looking');

@@ -157,6 +157,7 @@ namespace Motekey
                         answer["pc"] = Pc();
                         answer["app"] = await installer.LatestVersion();
                         break;
+                    case "releases": answer["all"] = await installer.Releases(); break;
                     case "prepare": await installer.Prepare(); break;
                     case "find":
                         StopLooking();

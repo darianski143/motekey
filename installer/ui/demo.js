@@ -3,6 +3,10 @@
 const once=c=>{if(mode!==c)return null;mode='ok';document.getElementById('case').value='ok';return{code:c}};
 window.demo=async(op,a)=>{switch(op){
  case'info':return{version:'1.0',app:'1.0.1',pc:'Windows 11'};
+ case'releases':await wait(700);return{all:JSON.stringify([
+  {tag_name:'v1.0.1',published_at:'2026-12-27T11:12:15Z',assets:mode==='new'?[{name:'motekey-installer.exe',label:'motekey installer 1.1',browser_download_url:'https://github.com/razandtim/motekey/releases/latest'}]:[],body:'A small update.\n\n- The logo now has seven start animations, a different one each time you open motekey\n\nHow to install: https://github.com/razandtim/motekey#install'},
+  {tag_name:'v1.0',published_at:'2026-12-27T01:50:58Z',assets:[],body:"The first full version of motekey.\n\n- A new look, with your remote on screen that lights up as you press\n- A short tutorial the first time you open motekey\n- See each app's icon, and your remote's name from Bluetooth\n- Updates with release notes, right inside motekey"},
+  {tag_name:'v0.0.1',published_at:'2026-12-26T22:44:38Z',assets:[],body:'First release. Remap the 6 app buttons on a TCL Google TV remote.'}])};
  case'prepare':await wait(600);return{};
  case'find':await wait(2600);return once('MK-11')||{};
  case'pair':await wait(700);return once('MK-12')||{};
@@ -13,5 +17,5 @@ document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement
 #try select{font:inherit;font-size:16px;color:#fff;min-height:44px;max-width:100%;padding:0 14px;border-radius:10px;border:2px solid #ffffff40;background:var(--navy)}
 #try p{flex-basis:100%;text-align:center;margin:0;font-size:15px;color:#fff}`;document.head.append(s);
  document.body.insertAdjacentHTML('beforeend',`<div id="try"><p>This is a preview. Nothing gets installed.</p><label for="case">Try what happens when</label><select id="case"></select></div>`);const c=document.getElementById('case');
- c.innerHTML='<option value="ok">All goes well</option>'+window.errors.map(e=>`<option value="${e[0]}">${e[0]}: ${e[1]}</option>`).join('');
- c.onchange=()=>{mode=c.value;window.start(mode==='ok'?0:mode==='MK-11'?2:mode==='MK-12'?3:mode==='MK-71'?5:4)}})}
+ c.innerHTML='<option value="ok">All goes well</option><option value="new">A new installer is out (logo, then Updates)</option>'+window.errors.map(e=>`<option value="${e[0]}">${e[0]}: ${e[1]}</option>`).join('');
+ c.onchange=()=>{mode=c.value;window.start(mode==='ok'||mode==='new'?0:mode==='MK-11'?2:mode==='MK-12'?3:mode==='MK-71'?5:4)}})}

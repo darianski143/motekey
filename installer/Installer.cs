@@ -31,7 +31,7 @@ namespace Motekey
 #else
             "windows.zip";
 #endif
-        const string Latest = "https://api.github.com/repos/razandtim/motekey/releases/latest";
+        const string All = "https://api.github.com/repos/razandtim/motekey/releases?per_page=100", Latest = "https://api.github.com/repos/razandtim/motekey/releases/latest";
         static readonly Regex Found = new Regex(@"_adb-tls-(connect|pairing)\._tcp\.?\s+(\S+):(\d+)\s*$", RegexOptions.Multiline);
         static readonly Regex Lost = new Regex(@"error: (device|no devices|closed|timeout|protocol fault)|device offline|device '[^']*' not found");
 
@@ -184,10 +184,15 @@ namespace Motekey
             try { return Tag(await Release()); } catch (Fail) { return ""; }
         }
 
-        async Task<string> Release()
+        /// <summary>Every release with its notes, as GitHub sends them. The page picks out what it shows.</summary>
+        public Task<string> Releases() { return Text(All); }
+
+        Task<string> Release() { return Text(Latest); }
+
+        async Task<string> Text(string url)
         {
             var json = Path.Combine(Dir, Guid.NewGuid().ToString("N") + ".json");
-            await Download(Latest, json, "MK-22");
+            await Download(url, json, "MK-22");
             return File.ReadAllText(json);
         }
 

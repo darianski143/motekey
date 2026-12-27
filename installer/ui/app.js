@@ -84,14 +84,36 @@ let turn=0,busy=false;
 function dance(){if(busy||matchMedia('(prefers-reduced-motion:reduce)').matches)return;busy=true;const f=PLAY[turn++%PLAY.length];
  Promise.allSettled(DOT.map((d,i)=>{const[k,duration,delay,easing=E]=f(i);return d.animate(k,{duration,delay,easing,fill:'backwards'}).finished})).then(()=>busy=false)}
 /* The logo itself flies to the middle and grows */
-function place(){if(!M.classList.contains('made'))return L.style.transform='';const m=M.getBoundingClientRect(),t=$('spot').getBoundingClientRect(),w=L.firstElementChild.clientWidth||L.offsetWidth;let x=0,y=0;for(let e=L;e&&e!==M;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}
+function place(){if(!M.classList.contains('made')||M.classList.contains('logs'))return L.style.transform='';const m=M.getBoundingClientRect(),t=$('spot').getBoundingClientRect(),w=L.firstElementChild.clientWidth||L.offsetWidth;let x=0,y=0;for(let e=L;e&&e!==M;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}
  L.style.transform=`translate(${t.left-m.left-x}px,${t.top-m.top-y-7}px) scale(${t.width/w})`}
 new ResizeObserver(place).observe(M);
-function flip(on){const was=M.classList.contains('made');M.classList.toggle('made',on);$('about').inert=!on;for(const e of[$('t'),$('a'),document.querySelector('.right')])e.inert=on;L.setAttribute('aria-expanded',on);place();if(on)dance();if(on)$('back').focus({preventScroll:true});else if(was)L.focus({preventScroll:true})}
-$('back').onclick=()=>flip(false);addEventListener('keydown',e=>{if(e.key==='Escape')flip(false)});
+function flip(on){const was=M.classList.contains('made');M.classList.remove('logs');$('log').inert=true;$('news').textContent='';M.classList.toggle('made',on);$('about').inert=!on;for(const e of[$('t'),$('a'),document.querySelector('.right')])e.inert=on;L.setAttribute('aria-expanded',on);place();if(on)dance();if(on)$('back').focus({preventScroll:true});else if(was)L.focus({preventScroll:true})}
+$('back').onclick=()=>flip(false);addEventListener('keydown',e=>{if(e.key==='Escape')M.classList.contains('logs')?unlog():flip(false)});
 dance(); // the installer opens with the first one
 L.onpointerenter=e=>{if(e.pointerType==='mouse')dance()};
-L.onclick=()=>flip(!M.classList.contains('made'));
+L.onclick=()=>M.classList.contains('logs')?unlog():flip(!M.classList.contains('made'));
+/* Behind the logo: Updates, and what is new in every version. The texts are the releases on GitHub. */
+const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+const newer=(a,b)=>{const[x,y]=[a,b].map(v=>v.split('.').map(Number));for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0);return false};
+async function releases(){const r=await host('releases');try{return r.code?null:JSON.parse(r.all)}catch{return null}}
+const offline='GitHub did not answer. Check that this PC is online, then try again.';
+$('upd').onclick=async()=>{const n=$('news'),b=$('upd');if(b.disabled)return;b.disabled=true;n.textContent='Checking';dance();const all=await releases();b.disabled=false;
+ if(!all||!all.length)return n.textContent=offline;
+ const app=all[0].tag_name.replace(/^v/,'');about({app});
+ // the installer's own version is the label of its file, such as "motekey installer 1.1"
+ const mine=all.flatMap(r=>r.assets).filter(a=>a.name==='motekey-installer.exe').map(a=>({url:a.browser_download_url,v:(/[\d.]+$/.exec(a.label||'')||[''])[0]})).find(a=>a.v&&newer(a.v,info.version));
+ if(!mine)return n.textContent=`You have the newest installer. It puts motekey ${app} on your TV.`;
+ const l=el('a','Download it');l.href=mine.url;l.target='_blank';l.rel='noopener';n.replaceChildren(`Installer ${mine.v} is here. `,l)};
+function notes(r,first){const a=el('article',''),h=el('h2','motekey '+r.tag_name.replace(/^v/,'')),when=new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});let list=null,n=0;
+ h.append(el('small',when+(first?', newest':'')));a.append(h);
+ for(let line of(r.body||'').split(/\r?\n/)){line=line.trim().replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\*\*|`/g,'');if(!line||/^How to install/.test(line))continue;
+  const b=/^[-*]\s+(.*)/.exec(line),t=/^#+\s+(.*)/.exec(line);
+  if(b){if(!list)a.append(list=el('ul',''));const i=el('li','');i.append(el('span',b[1]));i.style.setProperty('--c',C[n++%6]);list.append(i)}else{list=null;a.append(t?el('h3',t[1]):el('p',line))}}
+ return a}
+async function log(){M.classList.add('logs');$('about').inert=true;$('log').inert=false;place();$('unlog').focus({preventScroll:true});if($('all').querySelector('article'))return;
+ $('all').innerHTML=wait('Getting the list');const all=await releases();$('all').replaceChildren(...all&&all.length?all.map((r,i)=>notes(r,!i)):[el('p',offline)])}
+function unlog(){M.classList.remove('logs');$('about').inert=false;$('log').inert=true;place();document.querySelector('.ver').focus({preventScroll:true})}
+document.querySelectorAll('.ver').forEach(b=>b.onclick=log);$('unlog').onclick=unlog;
 function about(x){Object.assign(info,x);$('ver').textContent=info.version;$('app').textContent=info.app}
 function paint(){document.querySelectorAll('.code b').forEach((b,i)=>{b.textContent=code[i]||'';b.classList.toggle('y',i<code.length);b.classList.toggle('at',i===code.length)})}
 function acts(a){$('a').replaceChildren(...a.map(([t,f],i)=>{const b=document.createElement('button');b.className=i?'alt':'go';b.textContent=t;b.onclick=f;return b}))}
