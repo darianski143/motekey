@@ -124,7 +124,7 @@ When a new version is out, the Menu button gets a yellow dot. Open **Menu > New 
 
 | | |
 |:---:|:---:|
-| <img src="assets/screens/update-dot.png" alt="Close-up of the Menu button with a yellow dot"><br>**A yellow dot: there is an update** | <img src="assets/screens/update-download.png" alt="Six dots that fill up while the update downloads"><br>**The dots fill up as it downloads** |
+| <img src="assets/screens/update-dot.png" width="400" alt="Close-up of the Menu button with a yellow dot"><br>**A yellow dot: new version** | <img src="assets/screens/update-download.png" width="400" alt="Six dots that fill up while the update downloads"><br>**The dots show the download** |
 
 Then confirm the installation on the next screen. The first time, Android also asks you to allow installs from motekey.
 
