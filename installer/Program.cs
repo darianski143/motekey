@@ -155,9 +155,9 @@ namespace Motekey
                     case "info":
                         answer["version"] = Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
                         answer["pc"] = Pc();
-                        answer["app"] = await installer.LatestVersion();
                         break;
                     case "releases": answer["all"] = await installer.Releases(); break;
+                    case "use": installer.Use(arg("version")); break;
                     case "prepare": await installer.Prepare(); break;
                     case "find":
                         StopLooking();

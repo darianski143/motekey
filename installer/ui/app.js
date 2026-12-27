@@ -23,7 +23,7 @@ const STEPS=['Connect to the TV','Get motekey','Install it','Let it start by its
 const waiting={};let calls=0;
 const host=window.demo||((op,args={})=>new Promise(done=>{const id=++calls;waiting[id]=done;chrome.webview.postMessage({id,op,...args})}));
 if(!window.demo){document.documentElement.className='app';chrome.webview.addEventListener('message',e=>{waiting[e.data.id](e.data);delete waiting[e.data.id]})}
-let info={version:'',app:'',tv:'',pc:''},said='',step=0,run=0,timers=[],code='',from=0,off='',byHand=false;
+let info={version:'',app:'',tv:'',pc:''},said='',step=0,run=0,timers=[],code='',from=0,off='',byHand=false,old='';
 const after=(ms,f)=>timers.push(setTimeout(f,ms)),every=(ms,f)=>timers.push(setInterval(f,ms));
 const tv=h=>`<div class="tv">${h}</div><div class="stand"></div>`;
 const set=(path,name,rows)=>tv(`<div class="set"><div><small>${path}</small>${name}</div><div>${rows}</div></div>`);
@@ -34,7 +34,9 @@ const wait=t=>`<div class="wait" id="w">${[0,1,2].map(i=>`<i style="--c:${C[i+3]
 const looking='Keep the code open on the TV while you type.';
 const S=[
 {t:`<h1>Put motekey on your TV</h1><p>This installs motekey and turns it on. You only follow a few steps on the TV.</p><p>Your TV and this PC need to be on the <b>same Wi-Fi</b>.</p><p class="small">It also downloads Google's Android tools. By continuing you accept <a style="color:#fff" target="_blank" rel="noopener" href="https://developer.android.com/tools/releases/platform-tools">Google's terms</a>.</p>`,
- a:[['Start',()=>{host('prepare');go(1)}]],p:()=>tv(`<div class="home"><img src="logo.svg" alt=""></div>`)},
+ a:[['Start',()=>{host('prepare');go(1)}]],p:()=>tv(`<div class="home"><img src="logo.svg" alt=""></div>`),
+ on(){if(!old)return;$('t').querySelector('h1').textContent=`Put motekey ${old} on your TV`;$('t').querySelector('p').outerHTML='<p>This is an older version. If your TV has a newer one, it is removed first, <b>together with your button choices</b>.</p>';
+  acts([['Start',()=>{host('prepare');go(1)}],['Use the newest instead',()=>use('')]])}},
 {t:`<h1>Unlock the developer menu</h1><ol><li><span>On the TV, open <b>Settings</b>, then <b>System</b>, then <b>About</b>.</span></li><li><span>Go down to <b>Android TV OS build</b> and press <b>OK 7 times</b>.</span></li></ol>`,
  a:[['Done',()=>go(2)],['It is already unlocked',()=>go(2)]],
  p:()=>set('System','About',row('Device name','Living room TV')+row('Restart')+row('Android TV OS build','',1,`<span class="cnt">${'<i></i>'.repeat(7)}</span>`)),
@@ -96,23 +98,29 @@ L.onclick=()=>M.classList.contains('logs')?unlog():flip(!M.classList.contains('m
 /* Behind the logo: Updates, and what is new in every version. The texts are the releases on GitHub. */
 const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
 const newer=(a,b)=>{const[x,y]=[a,b].map(v=>v.split('.').map(Number));for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0);return false};
-async function releases(){const r=await host('releases');try{return r.code?null:JSON.parse(r.all)}catch{return null}}
+// asks GitHub what is out, and turns the dots and Updates yellow when that includes a newer installer
+let found=null;
+async function releases(){const r=await host('releases');let all;try{all=r.code?null:JSON.parse(r.all)}catch{}if(!all||!all.length)return null;
+ // the installer's own version is the label of its file, such as "motekey installer 1.1"
+ found=all.flatMap(r=>r.assets).filter(a=>a.name==='motekey-installer.exe').map(a=>({url:a.browser_download_url,v:(/[\d.]+$/.exec(a.label||'')||[''])[0]})).find(a=>a.v&&newer(a.v,info.version))||null;
+ M.classList.toggle('new',!!found);L.title=found?`Installer ${found.v} is here`:'';about({app:all[0].tag_name.replace(/^v/,'')});return all}
 const offline='GitHub did not answer. Check that this PC is online, then try again.';
 $('upd').onclick=async()=>{const n=$('news'),b=$('upd');if(b.disabled)return;b.disabled=true;n.textContent='Checking';dance();const all=await releases();b.disabled=false;
- if(!all||!all.length)return n.textContent=offline;
- const app=all[0].tag_name.replace(/^v/,'');about({app});
- // the installer's own version is the label of its file, such as "motekey installer 1.1"
- const mine=all.flatMap(r=>r.assets).filter(a=>a.name==='motekey-installer.exe').map(a=>({url:a.browser_download_url,v:(/[\d.]+$/.exec(a.label||'')||[''])[0]})).find(a=>a.v&&newer(a.v,info.version));
- if(!mine)return n.textContent=`You have the newest installer. It puts motekey ${app} on your TV.`;
- const l=el('a','Download it');l.href=mine.url;l.target='_blank';l.rel='noopener';n.replaceChildren(`Installer ${mine.v} is here. `,l)};
+ if(!all)return n.textContent=offline;
+ if(!found)return n.textContent=`You have the newest installer. The newest motekey is ${info.app}.`;
+ const l=el('a','Download it');l.href=found.url;l.target='_blank';l.rel='noopener';n.replaceChildren(`Installer ${found.v} is here. `,l)};
 function notes(r,first){const a=el('article',''),h=el('h2','motekey '+r.tag_name.replace(/^v/,'')),when=new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});let list=null,n=0;
  h.append(el('small',when+(first?', newest':'')));a.append(h);
  for(let line of(r.body||'').split(/\r?\n/)){line=line.trim().replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\*\*|`/g,'');if(!line||/^How to install/.test(line))continue;
   const b=/^[-*]\s+(.*)/.exec(line),t=/^#+\s+(.*)/.exec(line);
   if(b){if(!list)a.append(list=el('ul',''));const i=el('li','');i.append(el('span',b[1]));i.style.setProperty('--c',C[n++%6]);list.append(i)}else{list=null;a.append(t?el('h3',t[1]):el('p',line))}}
+
+ if(!first){const b=el('button','Install '+r.tag_name.replace(/^v/,''));b.className='pick';b.onclick=()=>use(r.tag_name.replace(/^v/,''));a.append(b)}
  return a}
+/* An older version, for when a new one has a bug. Starts from the first screen, which says what that means. */
+async function use(v){await host('forget');const r=await host('use',{version:v});if(r.code)return;old=v;info.tv='';flip(false);go(0)}
 async function log(){M.classList.add('logs');$('about').inert=true;$('log').inert=false;place();$('unlog').focus({preventScroll:true});if($('all').querySelector('article'))return;
- $('all').innerHTML=wait('Getting the list');const all=await releases();$('all').replaceChildren(...all&&all.length?all.map((r,i)=>notes(r,!i)):[el('p',offline)])}
+ $('all').innerHTML=wait('Getting the list');const all=await releases();$('all').replaceChildren(...all?all.map((r,i)=>notes(r,!i)):[el('p',offline)])}
 function unlog(){M.classList.remove('logs');$('about').inert=false;$('log').inert=true;place();document.querySelector('.ver').focus({preventScroll:true})}
 document.querySelectorAll('.ver').forEach(b=>b.onclick=log);$('unlog').onclick=unlog;
 function about(x){Object.assign(info,x);$('ver').textContent=info.version;$('app').textContent=info.app}
@@ -121,7 +129,7 @@ function acts(a){$('a').replaceChildren(...a.map(([t,f],i)=>{const b=document.cr
 function say(h,b,a){$('t').innerHTML=`<h1>${h}</h1>${b}`;acts(a)}
 const details=c=>`motekey installer ${info.version}\nError: ${c}, ${err(c)[2]}\nSaid: ${said}\nmotekey: ${info.app||'not downloaded'}\nTV: ${info.tv||'not connected'}\nPC: ${info.pc}`;
 /* A failed step. Try again goes back to the circle that failed; the ones that do not stop motekey can be passed. */
-function fail(r){stop();const c=err(r.code)?r.code:'MK-99',e=err(c),at=step;said=r.said||e[4];
+function fail(r){stop();M.classList.remove('busy');const c=err(r.code)?r.code:'MK-99',e=err(c),at=step;said=r.said||e[4];
  say(e[2],`<p>${e[3]}</p>`,{
   'MK-71':[['Close',()=>host('close')]],
   'MK-61':[['Continue',()=>go(5)]],
@@ -141,7 +149,7 @@ function lost(r){stop();const e=err('MK-11');said=r&&r.said||e[4];
   const x=await host('address',{ip,port});if(x.code){$('no').textContent='That does not look like an address. Copy both numbers from the TV.';return}byHand=true;go(3)}],['Look again',async()=>{await host('forget');go(2)}]]);
  $('p').innerHTML=set('Developer options','Wireless debugging',swr('Use wireless debugging',0,1)+row('IP address and port','192.168.0.24:37045',1)+row('Pair device with pairing code'));if(r)more('MK-11')}
 function stop(){timers.forEach(clearTimeout);timers=[];run++}
-function go(n){stop();step=n;$('h').replaceChildren();const s=S[n];$('t').innerHTML=s.t;acts(s.a);$('p').innerHTML=s.p();if(n<4)off='';if(s.on)s.on(run)}
-if(window.demo){window.errors=ERR;window.start=go}
-go(0);host('info').then(about);
+function go(n){stop();step=n;M.classList.toggle('busy',n===4);$('h').replaceChildren();const s=S[n];$('t').innerHTML=s.t;acts(s.a);$('p').innerHTML=s.p();if(n<4)off='';if(s.on)s.on(run)}
+if(window.demo){window.errors=ERR;window.start=go;window.check=releases}
+go(0);host('info').then(x=>{about(x);releases()});
 }

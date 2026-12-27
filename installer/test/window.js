@@ -21,7 +21,7 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
   const h1 = t => p.waitForFunction(t => document.querySelector('#t h1').textContent === t, t, {timeout: 60000});
   await h1('Put motekey on your TV'); await wait(2500); shot('1-start');
   console.log('window', await p.evaluate(() => innerWidth + 'x' + innerHeight + ' at ' + devicePixelRatio), '| needs', await p.evaluate(() => document.documentElement.scrollHeight));
-  must(await p.locator('#ver').textContent() === '1.0', 'installer version'); console.log('motekey', await p.locator('#app').textContent());
+  must(await p.locator('#ver').textContent() === '1.0', 'installer version'); await p.waitForFunction(() => document.getElementById('app').textContent, null, {timeout: 20000}); console.log('motekey', await p.locator('#app').textContent());
   await p.click('#logo'); await p.click('#upd'); await p.waitForFunction(() => !['', 'Checking'].includes(document.getElementById('news').textContent));
   must(/motekey \d/.test(await p.locator('#news').textContent()), 'Updates: ' + await p.locator('#news').textContent());
   await p.locator('.ver').last().click(); await p.waitForSelector('#all article'); must(await p.locator('#all article').count() >= 3, 'the list of all versions'); await wait(700); shot('1b-versions');

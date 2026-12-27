@@ -22,12 +22,14 @@ main{position:relative}#about{position:absolute;inset:0;z-index:2;background:var
 #about>*{opacity:0;transition:opacity .15s}.made #about>*{opacity:1;transition:opacity .35s .3s,transform .2s var(--out)}
 #about .go{margin-top:24px;min-height:44px;font-size:16px;width:auto}
 #about .pills{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}#about .pills .go{margin:0}.go.dim{background:var(--raised);color:#fff}
+#logo g path{transition:fill .4s}.new #logo g path{fill:var(--yellow)}.new .go.dim{background:var(--yellow);color:var(--navy)}
 #about .ver{display:block;margin:0 auto;padding:3px 8px;text-decoration:underline;text-decoration-color:#bcc7e066;text-underline-offset:4px}#about .ver:hover{color:#fff}
 #about #news{min-height:42px;margin-top:14px;text-wrap:balance}
 #log{position:absolute;inset:0;z-index:2;background:var(--navy);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:48px;padding:0 0 0 48px;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
 .logs #log{opacity:1;visibility:visible}#log>div:first-child{padding-top:102px}#log h1{margin:0 0 24px}
 #all{overflow-y:auto;overscroll-behavior:contain;padding:44px 48px 44px 0;scrollbar-color:var(--line) transparent}
 #all article+article{margin-top:34px}#all h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0;font-size:24px;font-weight:600;line-height:1.2}#all h2 small{font-size:15px;font-weight:400;color:var(--soft)}
+#all .pick{min-height:36px;margin:12px 0 0;padding:0 18px;border-radius:18px;background:var(--raised);font-size:15px;font-weight:600;transition:background .2s}#all .pick:hover{background:var(--line)}.busy .pick{display:none}
 #all h3{margin:14px 0 0;font-size:17px;font-weight:600}#all p{margin:8px 0 0;font-size:17px}#all ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:17px;line-height:1.4;color:var(--soft)}
 #all li{display:grid;grid-template-columns:10px 1fr;gap:12px;overflow-wrap:anywhere}#all li::before{content:"";width:10px;height:10px;margin-top:7px;border-radius:50%;background:var(--c)}
 #logo svg{overflow:visible}#logo path:nth-child(-n+6){transform-box:fill-box;transform-origin:center}

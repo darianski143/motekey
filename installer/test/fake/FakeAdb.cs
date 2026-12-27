@@ -43,9 +43,11 @@ static class FakeAdb
         {
             if (!File.Exists(all.Substring(11))) return "adb: failed to stat";
             if (bad == "pulled") { Set("connected", ""); return "adb: device offline"; }
+            if (bad == "newer on it" && Get("removed") == "") return "Performing Streamed Install\nadb: failed to install motekey.apk: Failure [INSTALL_FAILED_VERSION_DOWNGRADE: x]";
             if (bad.StartsWith("INSTALL_")) return "Performing Streamed Install\nadb: failed to install motekey.apk: Failure [" + bad + ": x]";
             return "Performing Streamed Install\nSuccess";
         }
+        if (all == "uninstall ro.razandtim.motekey") { Set("removed", "1"); return "Success"; }
         if (all.Contains("getprop")) return "55C6K\n14";
         if (all.Contains("appops")) return bad == "autostart" ? "AUTO_START: ignore" : bad == "not a TCL" ? "Error: Unknown operation string: AUTO_START" : "AUTO_START: allow";
         const string key = "secure enabled_accessibility_services";

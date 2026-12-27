@@ -31,7 +31,7 @@ namespace Motekey
 #else
             "windows.zip";
 #endif
-        const string All = "https://api.github.com/repos/razandtim/motekey/releases?per_page=100", Latest = "https://api.github.com/repos/razandtim/motekey/releases/latest";
+        const string All = "https://api.github.com/repos/razandtim/motekey/releases?per_page=100", Tagged = "https://api.github.com/repos/razandtim/motekey/releases/tags/v", Latest = "https://api.github.com/repos/razandtim/motekey/releases/latest";
         static readonly Regex Found = new Regex(@"_adb-tls-(connect|pairing)\._tcp\.?\s+(\S+):(\d+)\s*$", RegexOptions.Multiline);
         static readonly Regex Lost = new Regex(@"error: (device|no devices|closed|timeout|protocol fault)|device offline|device '[^']*' not found");
 
@@ -45,6 +45,14 @@ namespace Motekey
 
         public string Version { get; private set; }
         public string TvName { get; private set; }
+        string wanted = "";
+
+        /// <summary>Which motekey to install. Empty means the newest.</summary>
+        public void Use(string version)
+        {
+            if (!Regex.IsMatch(version, @"\A(\d+(\.\d+){1,3})?\z")) throw new Fail("MK-22", "no such version");
+            wanted = version;
+        }
 
         public Installer(string dir, string adbExe = null)
         {
@@ -178,16 +186,10 @@ namespace Motekey
             throw new Fail("MK-13", "adb: " + Clean(said));
         }
 
-        /// <summary>For the about page. Not being online yet is no problem there.</summary>
-        public async Task<string> LatestVersion()
-        {
-            try { return Tag(await Release()); } catch (Fail) { return ""; }
-        }
-
         /// <summary>Every release with its notes, as GitHub sends them. The page picks out what it shows.</summary>
         public Task<string> Releases() { return Text(All); }
 
-        Task<string> Release() { return Text(Latest); }
+        Task<string> Release() { return Text(wanted == "" ? Latest : Tagged + wanted); }
 
         async Task<string> Text(string url)
         {
@@ -217,6 +219,16 @@ namespace Motekey
             var said = await adb.Run(240, "-s", tv, "install", "-r", Path.Combine(Dir, "motekey.apk"));
             if (Regex.IsMatch(said, @"^Success", RegexOptions.Multiline)) return;
             var why = Regex.Match(said, @"INSTALL_[A-Z_]+").Value;
+            if (wanted != "" && why.Contains("VERSION_DOWNGRADE")) // Android wants the newer one gone first. The page has said that the button choices go with it
+            {
+                said = await adb.Run(60, "-s", tv, "uninstall", Pkg);
+                if (Regex.IsMatch(said, @"^Success", RegexOptions.Multiline))
+                {
+                    said = await adb.Run(240, "-s", tv, "install", "-r", Path.Combine(Dir, "motekey.apk"));
+                    if (Regex.IsMatch(said, @"^Success", RegexOptions.Multiline)) return;
+                    why = Regex.Match(said, @"INSTALL_[A-Z_]+").Value;
+                }
+            }
             if (why == "" && Lost.IsMatch(said)) throw new Fail("MK-13", "adb: " + Clean(said));
             var code = why.Contains("INSUFFICIENT_STORAGE") ? "MK-31"
                 : why.Contains("UPDATE_INCOMPATIBLE") ? "MK-33"
