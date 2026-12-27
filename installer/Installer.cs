@@ -38,7 +38,8 @@ namespace Motekey
         public readonly string Dir;
         readonly HttpClient web = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
         readonly string userKey = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".android", "adbkey");
-        readonly bool hadKey;
+        readonly bool hadKey, hadHosts;
+        string Hosts { get { return Path.Combine(Path.GetDirectoryName(userKey), "adb_known_hosts.pb"); } } // the TVs adb has paired with
         Adb adb;
         Task prepared;
         string tv, host, port; // the TV we are connected to, and where it is
@@ -59,6 +60,7 @@ namespace Motekey
             Dir = dir;
             Directory.CreateDirectory(dir);
             hadKey = File.Exists(userKey);
+            hadHosts = File.Exists(Hosts);
             web.DefaultRequestHeaders.UserAgent.ParseAdd("motekey-installer");
             if (adbExe != null) { adb = new Adb(adbExe); prepared = Task.FromResult(0); }
         }
@@ -331,6 +333,8 @@ namespace Motekey
             web.Dispose();
             // adb makes this key to prove to the TV who we are. Ours goes, one that was there before stays.
             if (!hadKey) foreach (var f in new[] { userKey, userKey + ".pub" }) Try(() => File.Delete(f));
+            if (!hadHosts) Try(() => File.Delete(Hosts));
+            Try(() => Directory.Delete(Path.GetDirectoryName(userKey))); // only goes when nothing else is in it
             for (var i = 0; i < 10 && Directory.Exists(Dir); i++) { if (i > 0) Thread.Sleep(200); Try(() => Directory.Delete(Dir, true)); }
         }
 

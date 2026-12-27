@@ -94,6 +94,7 @@ namespace Motekey
             readonly JavaScriptSerializer json = new JavaScriptSerializer();
             CancellationTokenSource looking = new CancellationTokenSource();
 
+            [DllImport("user32.dll")] static extern int GetDpiForWindow(IntPtr window);
             [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
 
             public Window(Installer installer, string ui)
@@ -102,16 +103,11 @@ namespace Motekey
                 Text = Title;
                 BackColor = view.DefaultBackgroundColor;
                 Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-                StartPosition = FormStartPosition.CenterScreen;
                 AutoScaleMode = AutoScaleMode.None;
-                var scale = DeviceDpi / 96f; // Windows' text size: 1.25 on many laptops
-                var room = Screen.PrimaryScreen.WorkingArea.Size;
-                ClientSize = new Size((int)(1040 * scale), (int)(600 * scale));
-                Size = new Size(Math.Min(Width, room.Width), Math.Min(Height, room.Height)); // small screens get what there is, and the page tightens up
-                MinimumSize = new Size(Math.Min((int)(420 * scale), Width), Math.Min((int)(500 * scale), Height));
                 Controls.Add(view);
                 Load += async (s, e) =>
                 {
+                    Fit();
                     try { await Show(ui); }
                     catch (Exception x) { MessageBox.Show("The installer could not open its window.\n\n" + x.Message, Title); Close(); }
                 };
@@ -124,6 +120,27 @@ namespace Motekey
                 int dark = 1, navy = 0x2b160d; // BGR. Older versions of Windows ignore these
                 DwmSetWindowAttribute(Handle, 20, ref dark, 4);
                 DwmSetWindowAttribute(Handle, 35, ref navy, 4);
+            }
+
+            /// <summary>1040 by 600 at the text size of the screen we are on, 125% on many laptops. Small screens give what they have, and the page tightens up.</summary>
+            void Fit()
+            {
+                var scale = 1f;
+                try { scale = GetDpiForWindow(Handle) / 96f; } catch (EntryPointNotFoundException) { } // before Windows 10 1607
+                var room = Screen.FromHandle(Handle).WorkingArea;
+                ClientSize = new Size((int)(1040 * scale), (int)(600 * scale));
+                Size = new Size(Math.Min(Width, room.Width), Math.Min(Height, room.Height));
+                MinimumSize = new Size(Math.Min((int)(420 * scale), Width), Math.Min((int)(500 * scale), Height));
+                Location = new Point(room.X + (room.Width - Width) / 2, room.Y + (room.Height - Height) / 2);
+            }
+
+            protected override void WndProc(ref Message m)
+            {
+                base.WndProc(ref m);
+                if (m.Msg != 0x02E0) return; // moved to a screen with another text size: Windows says how large we should be there
+                var r = new int[4];
+                Marshal.Copy(m.LParam, r, 0, 4);
+                SetBounds(r[0], r[1], r[2] - r[0], r[3] - r[1]);
             }
 
             async Task Show(string ui)
