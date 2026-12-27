@@ -9,6 +9,7 @@ import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
@@ -20,6 +21,7 @@ import android.os.RemoteException;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.KeyEvent;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -82,8 +84,20 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Files());
         web.addJavascriptInterface(new Native(), "Native");
         setContentView(web);
+        for (View v = web; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) noFocusFrame(v);
+        getContentResolver().registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, switched);
         web.loadUrl(SCREEN + "index.html");
         bindService(new Intent(this, Link.class), connection, BIND_AUTO_CREATE);
+    }
+
+    /** Android frames whatever has the focus, here the whole screen. Public since Android 8, but this builds against an older SDK. */
+    private static void noFocusFrame(View v) {
+        try {
+            View.class.getMethod("setDefaultFocusHighlightEnabled", boolean.class).invoke(v, false);
+        } catch (ReflectiveOperationException e) {
+            Log.w("motekey", "Could not turn off the focus frame", e);
+        }
     }
 
     @Override
@@ -119,6 +133,7 @@ public class MainActivity extends Activity {
         main.removeCallbacksAndMessages(null);
         updater.close();
         if (web != null) {
+            getContentResolver().unregisterContentObserver(switched);
             unbindService(connection);
             setContentView(new TextView(this));
             web.destroy();
@@ -218,6 +233,11 @@ public class MainActivity extends Activity {
 
     private final Runnable stuck = new Runnable() {
         @Override public void run() { tell("power", "stuck"); }
+    };
+
+    /** motekey was turned on or off in Accessibility settings, or by the installer. */
+    private final ContentObserver switched = new ContentObserver(main) {
+        @Override public void onChange(boolean self) { sendPower(); }
     };
 
     private void sendPower() {
