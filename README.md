@@ -14,7 +14,7 @@
   <a href="#privacy">Privacy</a>
 </p>
 
-<p align="center"><img src="assets/screens/demo-timmy.gif" alt="Choosing Kodi for the Media Player button in motekey" width="800"></p>
+<p align="center"><img src="assets/screens/demo-tv.gif" alt="Choosing Kodi for the Media Player button, then pressing the button on the remote: Kodi opens on the TV" width="800"></p>
 
 Your TV remote has buttons for Netflix, Prime Video, YouTube and other apps. motekey changes what they open. Press Netflix, get Stremio. Press YouTube, get SmartTube. No root needed.
 
