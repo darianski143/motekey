@@ -33,7 +33,7 @@ const checks=()=>`<div class="dots">${STEPS.map((s,i)=>`<div style="--c:${C[i]}"
 const wait=t=>`<div class="wait" id="w">${[0,1,2].map(i=>`<i style="--c:${C[i+3]};--d:${i*.2}s"></i>`).join('')}${t}</div>`;
 const looking='Keep the code open on the TV while you type.';
 const S=[
-{t:`<h1>Put motekey on your TV</h1><p>This installs motekey and turns it on. You only follow a few steps on the TV.</p><p>Your TV and this PC need to be on the <b>same Wi-Fi</b>.</p><p class="small">It also downloads Google's Android tools. By continuing you accept <a style="color:#fff" target="_blank" rel="noopener" href="https://developer.android.com/tools/releases/platform-tools">Google's terms</a>.</p>`,
+{t:`<h1>Put motekey on your TV</h1><p>This installs motekey and turns it on. You only follow a few steps on the TV.</p><p>Your TV and this PC need to be on the <b>same Wi-Fi</b>.</p><p class="small">It also downloads <b>adb</b>, Google's Android tool. If Windows asks about it, choose <b>Allow</b>. By continuing you accept <a style="color:#fff" target="_blank" rel="noopener" href="https://developer.android.com/tools/releases/platform-tools">Google's terms</a>.</p>`,
  a:[['Start',()=>{host('prepare');go(1)}]],p:()=>tv(`<div class="home"><img src="logo.svg" alt=""></div>`),
  on(){if(!old)return;$('t').querySelector('h1').textContent=`Put motekey ${old} on your TV`;$('t').querySelector('p').outerHTML='<p>This is an older version. If your TV has a newer one, it is removed first, <b>together with your button choices</b>.</p>';
   acts([['Start',()=>{host('prepare');go(1)}],['Use the newest instead',()=>use('')]])}},

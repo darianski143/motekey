@@ -32,6 +32,8 @@ jobs:
             Set-ItemProperty $k motekey-installer.exe '--remote-debugging-port=9222'
           }
           npm install --silent --prefix installer/test playwright-core@1.56.1
+          Add-Type 'using System.Runtime.InteropServices; public static class Dpi { [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint what, int value, System.IntPtr none, uint save); }'
+          [Dpi]::SystemParametersInfo(0x9F, 1, [IntPtr]::Zero, 1) # text at 125%, as on many laptops
           node installer/test/window.js installer/bin/Release/net48/motekey-installer.exe out/fake
       - name: Keep the pictures
         if: always()

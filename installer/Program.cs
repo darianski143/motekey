@@ -103,10 +103,12 @@ namespace Motekey
                 BackColor = view.DefaultBackgroundColor;
                 Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
                 StartPosition = FormStartPosition.CenterScreen;
-                AutoScaleMode = AutoScaleMode.Dpi;
-                AutoScaleDimensions = new SizeF(96, 96);
-                ClientSize = new Size(1040, 600);
-                MinimumSize = new Size(420, 500);
+                AutoScaleMode = AutoScaleMode.None;
+                var scale = DeviceDpi / 96f; // Windows' text size: 1.25 on many laptops
+                var room = Screen.PrimaryScreen.WorkingArea.Size;
+                ClientSize = new Size((int)(1040 * scale), (int)(600 * scale));
+                Size = new Size(Math.Min(Width, room.Width), Math.Min(Height, room.Height)); // small screens get what there is, and the page tightens up
+                MinimumSize = new Size(Math.Min((int)(420 * scale), Width), Math.Min((int)(500 * scale), Height));
                 Controls.Add(view);
                 Load += async (s, e) =>
                 {

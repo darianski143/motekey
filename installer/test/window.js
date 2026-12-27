@@ -21,6 +21,7 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
   const h1 = t => p.waitForFunction(t => document.querySelector('#t h1').textContent === t, t, {timeout: 60000});
   await h1('Put motekey on your TV'); await wait(2500); shot('1-start');
   console.log('window', await p.evaluate(() => innerWidth + 'x' + innerHeight + ' at ' + devicePixelRatio), '| needs', await p.evaluate(() => document.documentElement.scrollHeight));
+  must(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'no scroll bar at ' + await p.evaluate(() => devicePixelRatio * 100) + '%');
   must(await p.locator('#ver').textContent() === '1.0', 'installer version'); await p.waitForFunction(() => document.getElementById('app').textContent, null, {timeout: 20000}); console.log('motekey', await p.locator('#app').textContent());
   await p.click('#logo'); await p.click('#upd'); await p.waitForFunction(() => !['', 'Checking'].includes(document.getElementById('news').textContent));
   must(/motekey is \d|is here/.test(await p.locator('#news').textContent()), 'Updates: ' + await p.locator('#news').textContent());
