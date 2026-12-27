@@ -8,9 +8,13 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
 (async () => {
   console.log('adb key before:', fs.existsSync(key));
   const app = spawn(exe, [], {env: {...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222'}});
-  let closed = false; app.on('exit', c => { closed = true; console.log('closed with', c); });
+  let closed = false; app.on('exit', c => { closed = true; console.log('closed with', c); }); app.on('error', e => console.log('did not start:', e.message));
   let b; for (let i = 0; i < 40 && !b; i++) { await wait(500); b = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null); }
-  if (!b) { shot('no-window'); throw new Error('no window'); }
+  if (!b) {
+    shot('no-window');
+    console.log(execSync(`powershell -NoProfile -Command "Get-Process motekey*,msedgewebview2 -EA 0 | Format-Table Id,ProcessName,MainWindowTitle -Auto | Out-String -Width 200; Get-CimInstance Win32_Process -Filter \\"name='msedgewebview2.exe'\\" | Select -First 1 -Expand CommandLine; Get-NetTCPConnection -LocalPort 9222 -EA 0 | Out-String; Get-WinEvent -LogName Application -MaxEvents 8 | Format-List ProviderName,Message | Out-String -Width 300"`).toString());
+    throw new Error('no window');
+  }
   const p = b.contexts()[0].pages()[0]; p.on('pageerror', e => must(false, 'page error: ' + e.message));
   const h1 = t => p.waitForFunction(t => document.querySelector('#t h1').textContent === t, t, {timeout: 60000});
   await h1('Put motekey on your TV'); await wait(2500); shot('1-start');

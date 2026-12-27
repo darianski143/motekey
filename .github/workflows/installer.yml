@@ -35,3 +35,12 @@ jobs:
           name: pictures
           path: '*.png'
           if-no-files-found: ignore
+      - name: Show the last picture in the log
+        if: failure()
+        shell: powershell
+        run: |
+          Add-Type -A System.Drawing
+          $f = Get-ChildItem *.png | Sort-Object LastWriteTime | Select-Object -Last 1; $f.Name
+          $b = New-Object Drawing.Bitmap ([Drawing.Image]::FromFile($f.FullName)), 800, 600
+          $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+          "PICTURE:" + [Convert]::ToBase64String($m.ToArray())
