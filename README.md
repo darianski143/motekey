@@ -41,7 +41,7 @@ A short tutorial lets you practice on the real screen. It is only practice, so y
 
 ## Works with
 
-Tested on one TV so far: **TCL 50C6K** (Android 14) with the **RC833A** Bluetooth remote. Other TCL models may use the same button codes, but they are untested.
+Tested on **TCL 50C6K, 55C6K and 65C6K** with the **RC833A** Bluetooth remote. Other TCL models may use the same button codes, but they are untested.
 
 <details>
 <summary>Button codes</summary>
@@ -59,14 +59,29 @@ Tested on one TV so far: **TCL 50C6K** (Android 14) with the **RC833A** Bluetoot
 
 ## Install
 
-> [!IMPORTANT]
-> **Install with a computer**. Later updates are made to work inside motekey, on the TV.
->
-> In some countries, Google Play Protect blocks motekey when you download it on the TV, with "App blocked to protect your device". This happens to apps downloaded outside Google Play that use Accessibility, and motekey needs Accessibility to notice the buttons. TCL also stops new apps from starting by themselves, and the C6K series does not show the setting that allows it.
+You need a Windows 10 or 11 PC on the same network as the TV. It takes a few minutes, and there is nothing to type except a code from your TV.
 
-### Install with a computer
+1. Download [**motekey-installer.zip**](https://github.com/razandtim/motekey/releases/latest/download/motekey-installer.zip) and choose **Extract All**.
+2. Open **motekey-installer** in the new folder and follow the steps on your screen.
+3. At the end, choose **Turn them off**. motekey does not need Wireless debugging or Developer options any more.
 
-This script installs motekey, allows it to start and turns it on. It also works if you already installed motekey on the TV. You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)), on the same network as the TV.
+<p align="center"><img src="assets/screens/installer.png" alt="The motekey installer, with a Start button and a drawing of a TV" width="720"></p>
+
+Windows may warn about the installer, because it is new and not signed yet. Choose **More info**, then **Run anyway**. When Windows asks about **adb**, choose **Allow**: it is Google's tool for talking to Android TVs, and the installer removes it when you close it.
+
+If something goes wrong, you see a code such as MK-12. [What each code means](installer/INSTALLER-ERRORS.md).
+
+<details>
+<summary>Why it needs a computer</summary>
+
+TCL stops new apps from starting by themselves, and the C6K series does not show the setting that allows it. The installer allows it for motekey only. In some countries, Google Play Protect also blocks motekey when you download it on the TV, with "App blocked to protect your device". This happens to apps from outside Google Play that use Accessibility, and motekey needs Accessibility to notice the buttons.
+
+</details>
+
+<details>
+<summary>Install with a script instead</summary>
+
+You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)).
 
 1. On the TV, open Settings > System > About and press OK 7 times on "Android TV OS build".
 2. In System > Developer options, turn on **Wireless debugging**, then pair the computer with `adb pair`.
@@ -76,9 +91,12 @@ This script installs motekey, allows it to start and turns it on. It also works 
    powershell -ExecutionPolicy Bypass -File install.ps1 -Adb "C:\path\to\adb.exe" -Tv "TV_IP:PORT"
    ```
 
-4. Turn debugging off again. motekey does not need it.
+4. Turn Wireless debugging off again.
 
-### Install on the TV (does not work everywhere)
+</details>
+
+<details>
+<summary>Install on the TV, without a computer (does not work everywhere)</summary>
 
 This is only for TVs that have the **Auto Launch** page (**Safety Guard > Permission Shield > Auto Launch**), in countries where Play Protect does not block it. On a TCL 55C6K in Romania it was blocked.
 
@@ -96,11 +114,13 @@ Or download `motekey.apk` from the [latest release](https://github.com/razandtim
 
 **2. Let it start by itself**
 
-Open **Safety Guard > Permission Shield > Auto Launch** and turn on **motekey**. The names can differ a little between models. If you only see "Sensitive Permissions" there, install with a computer.
+Open **Safety Guard > Permission Shield > Auto Launch** and turn on **motekey**. The names can differ a little between models. If you only see "Sensitive Permissions" there, use the installer.
 
 **3. Turn it on**
 
 Open motekey and follow the tutorial. Then press OK on **motekey is off** and turn motekey on in the Accessibility settings. When it says **motekey is on**, choose your apps.
+
+</details>
 
 ### Update
 
@@ -114,9 +134,9 @@ Uninstall it like any other app, in the TV's Settings > Apps. Your buttons go ba
 
 | You see | What to do |
 |---|---|
-| **App blocked to protect your device**, from Play Protect | Do not turn Play Protect off. [Install with a computer](#install-with-a-computer) instead. |
-| **motekey is off** | Press OK on it and turn motekey on in the Accessibility settings. If the TV does not let you, install with a computer. |
-| **Not started yet** | The TV is stopping it from starting. Allow it under Auto Launch in Safety Guard, or [install with a computer](#install-with-a-computer). |
+| **App blocked to protect your device**, from Play Protect | Do not turn Play Protect off. [Use the installer](#install) instead. |
+| **motekey is off** | Press OK on it and turn motekey on in the Accessibility settings. If the TV does not let you, [use the installer](#install). |
+| **Not started yet** | The TV is stopping it from starting. Allow it under Auto Launch in Safety Guard, or [use the installer](#install). |
 | **Not installed**, under a button | That app was removed from the TV. Choose another one, or install it again. |
 
 ## Privacy
