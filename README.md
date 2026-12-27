@@ -72,14 +72,17 @@ Windows may warn about the installer, because it is new and not signed yet. Choo
 If something goes wrong, you see a code such as MK-12. [What each code means](installer/INSTALLER-ERRORS.md).
 
 <details>
-<summary>Why it needs a computer</summary>
+<summary><h3>Why it needs a computer</h3></summary>
+<dl><dd>
 
 TCL stops new apps from starting by themselves, and the C6K series does not show the setting that allows it. The installer allows it for motekey only. In some countries, Google Play Protect also blocks motekey when you download it on the TV, with "App blocked to protect your device". This happens to apps from outside Google Play that use Accessibility, and motekey needs Accessibility to notice the buttons.
 
+</dd></dl>
 </details>
 
 <details>
-<summary>Install with a script instead</summary>
+<summary><h3>Install with a script instead</h3></summary>
+<dl><dd>
 
 You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)).
 
@@ -93,12 +96,14 @@ You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools
 
 4. Turn Wireless debugging off again.
 
+</dd></dl>
 </details>
 
 <details>
-<summary>Install on the TV, without a computer (does not work everywhere)</summary>
+<summary><h3>Install on the TV, without a computer</h3></summary>
+<dl><dd>
 
-This is only for TVs that have the **Auto Launch** page (**Safety Guard > Permission Shield > Auto Launch**), in countries where Play Protect does not block it. On a TCL 55C6K in Romania it was blocked.
+**This does not work everywhere.** This is only for TVs that have the **Auto Launch** page (**Safety Guard > Permission Shield > Auto Launch**), in countries where Play Protect does not block it. On a TCL 55C6K in Romania it was blocked.
 
 **1. Get motekey**
 
@@ -120,6 +125,7 @@ Open **Safety Guard > Permission Shield > Auto Launch** and turn on **motekey**.
 
 Open motekey and follow the tutorial. Then press OK on **motekey is off** and turn motekey on in the Accessibility settings. When it says **motekey is on**, choose your apps.
 
+</dd></dl>
 </details>
 
 ### Update
