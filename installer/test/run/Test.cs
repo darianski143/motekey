@@ -66,7 +66,10 @@ static class Test
         if (Directory.Exists(dir)) got += " but its folder is still there";
         if (got.Contains("192.168") || got.Contains("SERIAL") || got.Contains("482913")) got += " but that is private";
         Say((scenario == "" ? "all well" : scenario) + (byHand ? ", by hand" : "") + (use != "" ? ", version " + use : ""), got, want);
-        Directory.Delete(dir + "-tv", true);
+        for (var n = 0; ; n++) // Windows holds a program's file for a moment after it ends. One that still runs after 5 seconds fails the test
+            try { Directory.Delete(dir + "-tv", true); break; }
+            catch (UnauthorizedAccessException) when (n < 20) { await Task.Delay(250); }
+            catch (IOException) when (n < 20) { await Task.Delay(250); }
     }
 
     static async Task Address()
