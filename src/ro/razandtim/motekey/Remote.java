@@ -27,12 +27,13 @@ final class Remote {
             Set<String> connected = new HashSet<String>();
             for (int id : InputDevice.getDeviceIds()) {
                 InputDevice d = InputDevice.getDevice(id);
-                if (d != null) connected.add(d.getName());
+                if (d != null) connected.add(RemoteModel.whole(d.getName()));
             }
-            Remote found = null;
-            for (String name : connected) if (RemoteModel.of(name) != null) found = new Remote(name, RemoteModel.of(name));
+            Remote plugged = null; // by its factory name, for when the Bluetooth menu cannot be read
+            for (String name : connected) if (RemoteModel.of(name) != null) plugged = new Remote(name, RemoteModel.of(name));
             BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
-            if (bt == null || !mayAsk(c)) return found;
+            if (bt == null || !mayAsk(c)) return plugged;
+            Remote found = null;
             for (BluetoothDevice d : bt.getBondedDevices()) {
                 String factoryName = d.getName();
                 String model = RemoteModel.of(factoryName);
@@ -42,7 +43,7 @@ final class Remote {
                 if (connected.contains(factoryName)) return r;
                 if (found == null) found = r;
             }
-            return found;
+            return found == null ? plugged : found;
         } catch (RuntimeException e) { // the TV refused Bluetooth access: motekey works without the name
             Log.w("motekey", "Could not read the remote's name", e);
             return null;
