@@ -1,103 +1,231 @@
 package ro.razandtim.motekey;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
-import android.content.DialogInterface;
+import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.Message;
+import android.os.Messenger;
+import android.os.RemoteException;
 import android.provider.Settings;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.LinearLayout;
-import android.widget.ListView;
+import android.util.Log;
+import android.view.KeyEvent;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+/** Shows screen/index.html, which draws everything, and connects it to the TV. Runs in the ":screen" process. */
 public class MainActivity extends Activity {
-    private ArrayAdapter<String> rows;
-    private TextView remote;
+    private static final int NAVY = 0xff14213d;
+    private static final String SCREEN = "https://motekey.invalid/"; // never leaves the TV: every request is answered below
+    private static MainActivity current;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private WebView web;
+    private Updater updater;
+    private Messenger link;
+    private Bundle state; // the last STATE from Link
+    private boolean pageReady, front;
 
     @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        int pad = (int) (48 * getResources().getDisplayMetrics().density);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad / 2, pad, pad / 2);
-
-        TextView title = new TextView(this);
-        title.setText("motekey");
-        title.setTextSize(30);
-        root.addView(title);
-
-        TextView hint = new TextView(this);
-        hint.setText("Select a remote button, then choose the app it should open.");
-        hint.setTextSize(16);
-        hint.setPadding(0, 0, 0, pad / 4);
-        root.addView(hint);
-
-        remote = new TextView(this);
-        remote.setTextSize(16);
-        remote.setPadding(0, 0, 0, pad / 4);
-        root.addView(remote);
-
-        rows = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1);
-        ListView list = new ListView(this);
-        list.setAdapter(rows);
-        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
-                if (pos < Buttons.CODES.length) chooseApp(pos);
-                else if (pos == Buttons.CODES.length) openAccessibility();
-                else new Updater(MainActivity.this).check();
-            }
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        current = this;
+        updater = new Updater(this, new Updater.Listener() {
+            @Override public void onUpdate(JSONObject news) { tell("update", news); }
         });
-        root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
-        list.requestFocus();
+        try {
+            web = new WebView(this);
+        } catch (RuntimeException e) { // Android System WebView is missing, or being updated right now
+            Log.e("motekey", "No WebView", e);
+            TextView t = new TextView(this);
+            t.setText("motekey needs Android System WebView. Update it in the Play Store, then open motekey again.");
+            t.setTextSize(24);
+            t.setPadding(96, 96, 96, 96);
+            setContentView(t);
+            return;
+        }
+        web.setBackgroundColor(NAVY);
+        web.setFocusable(false); // keys come through dispatchKeyEvent
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setTextZoom(100);
+        web.setWebViewClient(new Files());
+        web.addJavascriptInterface(new Native(), "Native");
+        setContentView(web);
+        web.loadUrl(SCREEN + "index.html");
+        bindService(new Intent(this, Link.class), connection, BIND_AUTO_CREATE);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) { // opened again from the TV's home screen
+        super.onNewIntent(intent);
+        tell("open");
+        updater.check(true);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        refresh();
+        front = true;
+        toLink(Message.obtain(null, Link.FRONT, 1, 0));
+        if (web != null) web.onResume();
+        if (pageReady) {
+            refresh();
+            tell("back");
+        }
     }
+
+    @Override
+    protected void onPause() {
+        front = false;
+        toLink(Message.obtain(null, Link.FRONT, 0, 0));
+        if (web != null) web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (current == this) current = null;
+        main.removeCallbacksAndMessages(null);
+        updater.close();
+        if (web != null) {
+            unbindService(connection);
+            setContentView(new TextView(this));
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    // ---- Keys
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        String key = web == null ? null : name(event.getKeyCode());
+        if (key == null) return super.dispatchKeyEvent(event);
+        boolean arrow = !key.equals("ok") && !key.equals("back");
+        if (event.getAction() == KeyEvent.ACTION_DOWN && (arrow || event.getRepeatCount() == 0)) {
+            if (pageReady) press(key, !Buttons.fromController(event)); // the drawn remote lights up only for a remote
+            else if (key.equals("back")) finish();
+        }
+        return true;
+    }
+
+    /** What a key of a remote, keyboard or controller does here, or null to leave it to the TV. */
+    private static String name(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_UP: return "up";
+            case KeyEvent.KEYCODE_DPAD_DOWN: return "down";
+            case KeyEvent.KEYCODE_DPAD_LEFT: return "left";
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return "right";
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_BUTTON_A: return "ok";
+            case KeyEvent.KEYCODE_BACK:
+            case KeyEvent.KEYCODE_ESCAPE:
+            case KeyEvent.KEYCODE_DEL:
+            case KeyEvent.KEYCODE_BUTTON_B: return "back";
+            default: return null;
+        }
+    }
+
+    private void press(String key, boolean light) { tell("press", key, light); }
+
+    // ---- KeyService, in the main process
+
+    private final Messenger inbox = new Messenger(new Handler(Looper.getMainLooper()) {
+        @Override public void handleMessage(Message m) {
+            if (m.what == Link.STATE) {
+                state = m.getData();
+                sendButtons();
+                sendPower();
+            } else if (m.what == Link.KEY && pageReady) {
+                press(String.valueOf(m.arg1 + 1), true);
+            }
+        }
+    });
+
+    private final ServiceConnection connection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            link = new Messenger(binder);
+            Message hello = Message.obtain(null, Link.HELLO);
+            hello.replyTo = inbox;
+            toLink(hello);
+            toLink(Message.obtain(null, Link.FRONT, front ? 1 : 0, 0));
+        }
+        @Override public void onServiceDisconnected(ComponentName name) { link = null; } // Android connects it again
+    };
+
+    private void toLink(Message m) {
+        if (link == null) return;
+        try {
+            link.send(m);
+        } catch (RemoteException e) {
+            Log.w("motekey", "The main process is gone", e);
+        }
+    }
+
+    // ---- To the screen
 
     private void refresh() {
-        Remote r = Remote.find();
-        remote.setVisibility(r == null ? View.GONE : View.VISIBLE);
-        if (r != null) remote.setText("Remote: " + r.name + (r.name.contains(r.model) ? "" : " (" + r.model + ")"));
-        List<String> items = new ArrayList<String>();
-        for (int i = 0; i < Buttons.CODES.length; i++) {
-            items.add(Buttons.NAMES[i] + "   \u2192   " + label(Buttons.target(this, Buttons.CODES[i])));
-        }
-        items.add(!serviceOn() ? "Service: OFF - select to open Accessibility settings"
-                : KeyService.running ? "Service: running" : "Service: enabled, but the TV has not started it");
-        items.add("Check for updates (installed: " + Updater.installedVersion(this) + ")");
-        rows.clear();
-        rows.addAll(items);
+        sendApps();
+        sendButtons();
+        sendPower();
     }
 
-    private String label(String pkg) {
-        if (pkg == null) return "TV default";
+    private void sendButtons() {
+        if (state == null) return;
+        String[] pkgs = state.getStringArray("pkgs"), labels = state.getStringArray("labels");
+        JSONArray list = new JSONArray();
         try {
-            PackageManager pm = getPackageManager();
-            return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
-        } catch (PackageManager.NameNotFoundException e) {
-            return "not installed (" + pkg + ")";
+            for (int i = 0; i < pkgs.length; i++) list.put(new JSONObject().put("pkg", pkgs[i]).put("label", labels[i]));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
         }
+        tell("buttons", list);
+    }
+
+    private final Runnable stuck = new Runnable() {
+        @Override public void run() { tell("power", "stuck"); }
+    };
+
+    private void sendPower() {
+        main.removeCallbacks(stuck);
+        if (state == null) return;
+        if (!serviceOn()) tell("power", "off");
+        else if (state.getBoolean("running")) tell("power", "on");
+        else main.postDelayed(stuck, 2000); // Android needs a moment to start it
     }
 
     private boolean serviceOn() {
@@ -108,43 +236,147 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    private void openAccessibility() {
+    /** Every app that can be opened, and the remote's name. Reading them takes a moment, so not on the main thread. */
+    private void sendApps() {
+        new Thread() {
+            @Override public void run() {
+                PackageManager pm = getPackageManager();
+                Set<String> seen = new HashSet<String>();
+                JSONArray list = new JSONArray();
+                try {
+                    for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
+                        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
+                            String pkg = r.activityInfo.packageName;
+                            if (!seen.add(pkg)) continue;
+                            long stamp = 0; // changes when the app is updated, so a new icon is read again
+                            try { stamp = pm.getPackageInfo(pkg, 0).lastUpdateTime; } catch (PackageManager.NameNotFoundException e) { continue; }
+                            list.put(new JSONObject().put("pkg", pkg).put("stamp", stamp)
+                                .put("label", r.activityInfo.applicationInfo.loadLabel(pm).toString()));
+                        }
+                    }
+                    tell("apps", list);
+                    Remote who = Remote.find();
+                    tell("remote", who == null ? JSONObject.NULL : new JSONObject().put("name", who.name).put("model", who.model));
+                } catch (JSONException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        }.start();
+    }
+
+    /** Calls motekey.what(args...) in screen.js. From any thread. */
+    private void tell(String what, Object... args) {
+        StringBuilder js = new StringBuilder("motekey.").append(what).append('(');
+        for (int i = 0; i < args.length; i++) {
+            Object a = args[i];
+            js.append(i > 0 ? "," : "").append(a instanceof String ? JSONObject.quote((String) a) : a.toString());
+        }
+        final String call = js.append(')').toString();
+        main.post(new Runnable() {
+            @Override public void run() { if (web != null && pageReady) web.evaluateJavascript(call, null); }
+        });
+    }
+
+    static void installEnded(String how) {
         try {
-            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Open Settings > System > Accessibility", Toast.LENGTH_LONG).show();
+            if (current != null) current.tell("update", Updater.news(how, false));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
         }
     }
 
-    private void chooseApp(final int pos) {
-        PackageManager pm = getPackageManager();
-        Map<String, String> found = new TreeMap<String, String>(); // package -> label
-        for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
-            for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0)) {
-                String pkg = r.activityInfo.packageName;
-                if (!found.containsKey(pkg)) found.put(pkg, r.activityInfo.applicationInfo.loadLabel(pm).toString());
-            }
-        }
-        final List<Map.Entry<String, String>> apps = new ArrayList<Map.Entry<String, String>>(found.entrySet());
-        Collections.sort(apps, new Comparator<Map.Entry<String, String>>() {
-            @Override public int compare(Map.Entry<String, String> a, Map.Entry<String, String> b) {
-                return a.getValue().compareToIgnoreCase(b.getValue());
-            }
-        });
-        String[] names = new String[apps.size() + 1];
-        names[0] = "TV default (no change)";
-        for (int i = 0; i < apps.size(); i++) names[i + 1] = apps.get(i).getValue();
+    // ---- From the screen
 
-        new AlertDialog.Builder(this)
-            .setTitle(Buttons.NAMES[pos] + " button opens:")
-            .setItems(names, new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface d, int which) {
-                    String pkg = which == 0 ? null : apps.get(which - 1).getKey();
-                    Buttons.setTarget(MainActivity.this, Buttons.CODES[pos], pkg);
-                    android.util.Log.i("motekey", "Set button " + Buttons.CODES[pos] + " to " + pkg);
+    private SharedPreferences prefs() { return getSharedPreferences("screen", Context.MODE_PRIVATE); }
+
+    /** Called by screen.js, on a background thread. Only our own files are ever loaded, so nothing else can reach it. */
+    private final class Native {
+        @JavascriptInterface public String start() throws JSONException {
+            return new JSONObject().put("first", !prefs().getBoolean("welcomed", false))
+                .put("remote", prefs().getBoolean("remote", true)).put("version", Updater.installedVersion(MainActivity.this)).toString();
+        }
+
+        @JavascriptInterface public void ready() {
+            main.post(new Runnable() {
+                @Override public void run() {
+                    pageReady = true;
                     refresh();
+                    updater.check(true);
                 }
-            })
-            .show();
+            });
+        }
+
+        @JavascriptInterface public void set(final int button, final String pkg, final String label) {
+            main.post(new Runnable() {
+                @Override public void run() {
+                    Log.i("motekey", "Set button " + button + " to " + pkg);
+                    if (state != null) { // kept in step, so a refresh does not bring the old choice back
+                        state.getStringArray("pkgs")[button] = pkg;
+                        state.getStringArray("labels")[button] = label;
+                    }
+                    Message m = Message.obtain(null, Link.SET, button, 0);
+                    Bundle b = new Bundle();
+                    b.putString("pkg", pkg);
+                    b.putString("label", label);
+                    m.setData(b);
+                    toLink(m);
+                }
+            });
+        }
+
+        @JavascriptInterface public void welcomed() { prefs().edit().putBoolean("welcomed", true).apply(); }
+        @JavascriptInterface public void showRemote(boolean show) { prefs().edit().putBoolean("remote", show).apply(); }
+        @JavascriptInterface public void check() { updater.check(false); }
+        @JavascriptInterface public void install() { updater.install(); }
+
+        @JavascriptInterface public void leave() {
+            main.post(new Runnable() { @Override public void run() { finish(); } });
+        }
+
+        @JavascriptInterface public void settings() {
+            main.post(new Runnable() {
+                @Override public void run() {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    } catch (ActivityNotFoundException e) {
+                        Toast.makeText(MainActivity.this, "Open Settings > System > Accessibility", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+    }
+
+    /** Answers every request from the APK, or with an app's icon. Nothing is fetched from the internet. */
+    private final class Files extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            String url = request.getUrl().toString();
+            String path = url.startsWith(SCREEN) ? request.getUrl().getPath().substring(1) : "";
+            try {
+                if (path.startsWith("icon/")) return file("image/png", icon(path.substring(5)));
+                if (path.equals("index.html")) return file("text/html", getAssets().open(path));
+                if (path.equals("screen.css")) return file("text/css", getAssets().open(path));
+                if (path.equals("screen.js")) return file("text/javascript", getAssets().open(path));
+                if (path.equals("Outfit.ttf")) return file("font/ttf", getAssets().open(path));
+            } catch (IOException | PackageManager.NameNotFoundException | RuntimeException e) {
+                Log.w("motekey", "Could not load " + path, e);
+            }
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found",
+                Collections.<String, String>emptyMap(), new ByteArrayInputStream(new byte[0]));
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, String url) { return true; }
+
+        private WebResourceResponse file(String type, InputStream in) {
+            return new WebResourceResponse(type, type.startsWith("text/") ? "utf-8" : null, 200, "OK",
+                Collections.singletonMap("Cache-Control", type.equals("image/png") ? "max-age=86400" : "no-cache"), in);
+        }
+
+        private InputStream icon(String pkg) throws PackageManager.NameNotFoundException {
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            Icons.round(getPackageManager().getApplicationIcon(pkg)).compress(Bitmap.CompressFormat.PNG, 100, png);
+            return new ByteArrayInputStream(png.toByteArray());
+        }
     }
 }

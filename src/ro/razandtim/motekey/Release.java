@@ -4,17 +4,23 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** The latest GitHub release, as far as the updater needs it. No Android classes, so it can be tested on a PC. */
 final class Release {
     static final String REPO = "razandtim/motekey";
     static final String APK = "motekey.apk";
+    private static final int MAX_NOTES = 4, MAX_NOTE = 90; // what fits on the screen
 
     final String version;
     final String apkUrl;
+    final List<String> notes;
 
-    private Release(String version, String apkUrl) {
+    private Release(String version, String apkUrl, List<String> notes) {
         this.version = version;
         this.apkUrl = apkUrl;
+        this.notes = notes;
     }
 
     static Release parse(String json) throws JSONException {
@@ -25,10 +31,26 @@ final class Release {
             JSONObject a = assets.getJSONObject(i);
             String url = a.getString("browser_download_url");
             if (APK.equals(a.getString("name")) && url.startsWith("https://github.com/" + REPO + "/releases/download/")) {
-                return new Release(tag.startsWith("v") ? tag.substring(1) : tag, url);
+                return new Release(tag.startsWith("v") ? tag.substring(1) : tag, url, notes(o.optString("body")));
             }
         }
         throw new JSONException("The release has no " + APK);
+    }
+
+    /** The release text as a few plain lines: its list items, or its sentences if it has no list. */
+    static List<String> notes(String markdown) {
+        List<String> items = new ArrayList<String>(), text = new ArrayList<String>();
+        for (String line : markdown.split("\\r?\\n")) {
+            String t = line.trim();
+            boolean item = t.matches("[-*+] .*");
+            if (item) t = t.substring(2);
+            if (t.isEmpty() || t.startsWith("#") || t.startsWith("<!--") || t.contains("Full Changelog")) continue;
+            t = t.replaceAll("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1").replaceAll("\\*\\*|__|`", "").trim();
+            if (t.length() > MAX_NOTE) t = t.substring(0, MAX_NOTE - 1).trim() + "\u2026";
+            if (!t.isEmpty()) (item ? items : text).add(t);
+        }
+        List<String> best = items.isEmpty() ? text : items;
+        return new ArrayList<String>(best.subList(0, Math.min(MAX_NOTES, best.size())));
     }
 
     /** Compares versions like 2.0 and 2.10.1 number by number. */

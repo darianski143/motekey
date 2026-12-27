@@ -2,7 +2,7 @@ name: Release
 on:
   push:
     tags: ['v*']
-  workflow_dispatch: # builds and signs as a test, publishes nothing
+  workflow_dispatch: # builds and signs as a test, publishes no release
 permissions:
   contents: write
 jobs:
@@ -28,6 +28,13 @@ jobs:
           ./build.sh
           apksigner verify --print-certs motekey.apk | grep -E 'DN|SHA-256'
           rm -f "$KEYSTORE_FILE"
+      - name: Keep the test build
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: motekey-test-build
+          path: motekey.apk
+          retention-days: 14
       - name: Publish
         if: github.event_name == 'push' && github.ref_type == 'tag'
         env:

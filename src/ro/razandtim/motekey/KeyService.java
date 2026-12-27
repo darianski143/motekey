@@ -6,36 +6,46 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class KeyService extends AccessibilityService {
-    static volatile boolean running = false; // true only while Android really has the service connected
-    private int heldCode = -1; // button whose press we handled, so its release is swallowed too
+    static boolean running = false; // true only while Android really has the service connected
+    // Presses we handled, so their repeats and releases are swallowed too. Per device: two remotes can be held at once.
+    private final Set<Long> held = new HashSet<Long>();
 
     @Override
     protected void onServiceConnected() {
         running = true;
         Log.i("motekey", "Service connected");
+        Link.sendState();
     }
 
     @Override
     public boolean onUnbind(Intent intent) {
         running = false;
         Log.i("motekey", "Service disconnected");
+        Link.sendState();
         return super.onUnbind(intent);
     }
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
-        int code = event.getKeyCode();
-        if (!Buttons.isAppButton(code)) return false;
+        int code = event.getKeyCode(), button = Buttons.indexOf(code);
+        if (button < 0) return false;
 
-        if (event.getAction() == KeyEvent.ACTION_UP) {
-            boolean ours = heldCode == code;
-            if (ours) heldCode = -1;
-            return ours;
-        }
-        if (event.getRepeatCount() > 0) return heldCode == code;
+        Long press = ((long) event.getDeviceId() << 32) | code;
+        if (event.getAction() == KeyEvent.ACTION_UP) return held.remove(press);
+        if (event.getRepeatCount() > 0) return held.contains(press);
+        held.remove(press);
+        if (Buttons.fromController(event)) return false;
+        if (!Link.toScreen(button) && !open(code)) return false;
+        held.add(press);
+        return true;
+    }
 
-        heldCode = -1;
+    /** Opens the app chosen for this button. False leaves the button to the TV. */
+    private boolean open(int code) {
         String pkg = Buttons.target(this, code);
         if (pkg == null) {
             Log.i("motekey", "Button " + code + ": no app chosen, TV default");
@@ -53,7 +63,6 @@ public class KeyService extends AccessibilityService {
             return false;
         }
         Log.i("motekey", "Button " + code + " -> " + pkg);
-        heldCode = code;
         return true;
     }
 

@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.util.Log;
-import android.widget.Toast;
 
 /** Gets the result of an update; the first one asks to show Android's own confirmation screen. */
 public class InstallReceiver extends BroadcastReceiver {
@@ -16,9 +15,8 @@ public class InstallReceiver extends BroadcastReceiver {
             Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
             if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } else if (status != PackageInstaller.STATUS_SUCCESS) {
-            String why = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-            Log.w("motekey", "Install failed: " + status + " " + why);
-            Toast.makeText(context, "Update not installed: " + why, Toast.LENGTH_LONG).show();
+            Log.w("motekey", "Install failed: " + status + " " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+            MainActivity.installEnded(status == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelled" : "failed");
         }
     }
 }

@@ -32,24 +32,26 @@ You need a Windows PC with `adb` ([Platform-Tools](https://developer.android.com
    powershell -ExecutionPolicy Bypass -File install.ps1 -Adb "C:\path\to\adb.exe" -Tv "TV_IP:PORT"
    ```
 
-4. In motekey on the TV, pick a button, then the app it should open.
+4. Open motekey on the TV. A short tutorial shows how to choose the app each button opens.
 5. Turn debugging off again. motekey does not need it.
 
 Why ADB? TCL stops newly installed apps from starting by themselves, so the service would be switched on but never run. The script allows auto-start for motekey only. To remove the app, run the same command with `-Uninstall`.
 
 ## Update
 
-Select **Check for updates** in the app. Android asks you to allow installs from motekey the first time.
+motekey checks for a new version when you open it. You can also select **Menu > Updates**. Android asks you to allow installs from motekey the first time.
 
 ## Privacy
 
 - motekey uses Android's Accessibility service to notice the 6 buttons. It cannot read the screen and does not store key presses.
 - It uses the Bluetooth permission only to show your remote's name and model. Neither leaves the TV.
-- It goes online only when you select Check for updates, and only to GitHub.
+- It goes online only to check for updates, when you open it or ask it to, and only to GitHub.
 
 ## Build
 
 On Ubuntu 24.04, install the packages listed in [`build.sh`](build.sh) and run it. Pushing a tag such as `v0.0.1` builds, signs and publishes a release.
+
+The screen is a web page in [`screen/`](screen), shown in a WebView. Its font is [Outfit](https://github.com/Outfitio/Outfit-Fonts), under the [SIL Open Font License](screen/Outfit-OFL.txt).
 
 ## Credits
 

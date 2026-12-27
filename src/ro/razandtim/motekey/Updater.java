@@ -1,14 +1,15 @@
 package ro.razandtim.motekey;
 
-import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
@@ -17,14 +18,24 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-/** Runs only when the user selects "Check for updates". Android refuses any APK not signed with the same key. */
+/** Finds and installs updates from GitHub. Android refuses any APK not signed with the same key. */
 final class Updater {
-    private static final int MAX_APK = 50 * 1024 * 1024;
-    private final Activity activity;
-    private AlertDialog dialog;
+    interface Listener { void onUpdate(JSONObject news); } // called on a background thread
 
-    Updater(Activity activity) { this.activity = activity; }
+    private static final int MAX_APK = 50 * 1024 * 1024;
+    private static final int STEPS = 6; // the six dots that fill while downloading
+    private final ExecutorService thread = Executors.newSingleThreadExecutor();
+    private final Context context;
+    private final Listener listener;
+    private volatile Release latest;
+
+    Updater(Context context, Listener listener) {
+        this.context = context.getApplicationContext();
+        this.listener = listener;
+    }
 
     static String installedVersion(Context c) {
         try {
@@ -34,57 +45,62 @@ final class Updater {
         }
     }
 
-    void check() {
-        show("Checking for updates...", null);
-        new Thread() {
+    void close() { thread.shutdown(); }
+
+    /** quiet: the check made when motekey opens. */
+    void check(final boolean quiet) {
+        thread.execute(new Runnable() {
             @Override public void run() {
                 try {
                     HttpURLConnection c = open("https://api.github.com/repos/" + Release.REPO + "/releases/latest");
                     ByteArrayOutputStream body = new ByteArrayOutputStream();
-                    try { copy(c.getInputStream(), body, 2 * 1024 * 1024); } finally { c.disconnect(); }
-                    final Release r = Release.parse(body.toString("UTF-8"));
-                    String mine = installedVersion(activity);
-                    if (Release.isNewer(r.version, mine)) show("Version " + r.version + " is available. You have " + mine + ".", r);
-                    else show("You have the latest version (" + mine + ").", null);
-                } catch (FileNotFoundException e) {
-                    show("No releases published yet.", null);
+                    try { copy(c.getInputStream(), body, 2 * 1024 * 1024, 0, quiet); } finally { c.disconnect(); }
+                    Release r = Release.parse(body.toString("UTF-8"));
+                    if (!Release.isNewer(r.version, installedVersion(context))) { tell("latest", quiet); return; }
+                    latest = r;
+                    listener.onUpdate(news("found", quiet).put("version", r.version).put("notes", new JSONArray(r.notes)));
+                } catch (FileNotFoundException e) { // no release published
+                    tell("latest", quiet);
                 } catch (Exception e) {
-                    fail(e);
+                    Log.w("motekey", "Update check failed", e);
+                    tell("offline", quiet);
                 }
             }
-        }.start();
+        });
     }
 
-    private void install(final Release r) {
-        show("Downloading version " + r.version + "...", null);
-        new Thread() {
+    void install() {
+        thread.execute(new Runnable() {
             @Override public void run() {
-                PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
+                Release r = latest;
+                if (r == null) { tell("failed", false); return; }
+                PackageInstaller installer = context.getPackageManager().getPackageInstaller();
                 PackageInstaller.Session session = null;
                 try {
                     PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                    p.setAppPackageName(activity.getPackageName());
+                    p.setAppPackageName(context.getPackageName());
                     int id = installer.createSession(p);
                     session = installer.openSession(id);
                     HttpURLConnection c = open(r.apkUrl);
                     try {
                         OutputStream out = session.openWrite("motekey", 0, -1);
                         try {
-                            copy(c.getInputStream(), out, MAX_APK);
+                            copy(c.getInputStream(), out, MAX_APK, c.getContentLength(), false);
                             session.fsync(out);
                         } finally { out.close(); }
                     } finally { c.disconnect(); }
-                    Intent result = new Intent(activity, InstallReceiver.class);
-                    session.commit(PendingIntent.getBroadcast(activity, id, result, PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
-                    show("Confirm the installation on the next screen.", null);
+                    tell("confirm", false);
+                    Intent result = new Intent(context, InstallReceiver.class);
+                    session.commit(PendingIntent.getBroadcast(context, id, result, PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
                 } catch (Exception e) {
+                    Log.w("motekey", "Update failed", e);
                     if (session != null) session.abandon();
-                    fail(e);
+                    tell(e instanceof IOException ? "offline" : "failed", false);
                 } finally {
                     if (session != null) session.close();
                 }
             }
-        }.start();
+        });
     }
 
     private static HttpURLConnection open(String url) throws IOException {
@@ -95,35 +111,27 @@ final class Updater {
         return c;
     }
 
-    private static void copy(InputStream in, OutputStream out, int max) throws IOException {
+    /** size: how many bytes to expect, to report progress; 0 or less reports none. */
+    private void copy(InputStream in, OutputStream out, int max, int size, boolean quiet) throws IOException {
         byte[] buf = new byte[16384];
-        int n, total = 0;
+        int n, total = 0, step = 0;
         while ((n = in.read(buf)) > 0) {
             total += n;
             if (total > max) throw new IOException("File is too large");
             out.write(buf, 0, n);
+            int now = size > 0 ? (int) Math.min(STEPS, (long) total * STEPS / size) : 0;
+            if (now > step) {
+                step = now;
+                try { listener.onUpdate(news("loading", quiet).put("step", step)); } catch (JSONException e) { throw new IOException(e); }
+            }
         }
     }
 
-    private void fail(Exception e) {
-        Log.w("motekey", "Update failed", e);
-        show("Update failed: " + e.getMessage(), null);
+    private void tell(String what, boolean quiet) {
+        try { listener.onUpdate(news(what, quiet)); } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
-    private void show(final String text, final Release offer) {
-        activity.runOnUiThread(new Runnable() {
-            @Override public void run() {
-                if (activity.isFinishing() || activity.isDestroyed()) return;
-                if (dialog != null) dialog.dismiss();
-                AlertDialog.Builder b = new AlertDialog.Builder(activity).setTitle("motekey updates").setMessage(text);
-                if (offer != null) {
-                    b.setPositiveButton("Install", new DialogInterface.OnClickListener() {
-                        @Override public void onClick(DialogInterface d, int w) { install(offer); }
-                    });
-                    b.setNegativeButton("Later", null);
-                } else b.setPositiveButton("OK", null);
-                dialog = b.show();
-            }
-        });
+    static JSONObject news(String what, boolean quiet) throws JSONException {
+        return new JSONObject().put("is", what).put("quiet", quiet);
     }
 }
