@@ -25,22 +25,13 @@ namespace Motekey
         static void Main()
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            AppDomain.CurrentDomain.AssemblyResolve += (s, e) => // the WebView2 libraries are inside this file
-            {
-                using (var from = Resource(new AssemblyName(e.Name).Name + ".dll"))
-                {
-                    if (from == null) return null;
-                    var all = new MemoryStream();
-                    from.CopyTo(all);
-                    return Assembly.Load(all.ToArray());
-                }
-            };
             RemoveOld();
-            Run();
+            try { Run(); }
+            catch (Exception e) when (e is FileNotFoundException || e is DllNotFoundException) // opened inside the zip, without the files next to it
+            {
+                MessageBox.Show("Some of the installer's files are missing.\n\nRight-click the zip, choose Extract All, then open motekey-installer from the new folder.", Title);
+            }
         }
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetModuleHandle(string file);
-        [DllImport("kernel32.dll")] static extern bool FreeLibrary(IntPtr library);
 
         static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
 
@@ -56,17 +47,17 @@ namespace Motekey
             }
         }
 
-        static void Run() // apart from Main, so that WebView2 is looked up only once we can hand it over
+        static void Run() // apart from Main, so that Main can say so when the WebView2 libraries are missing
         {
             Application.EnableVisualStyles();
             var ui = Path.Combine(Temp, "ui");
             Directory.CreateDirectory(ui);
             foreach (var name in Assembly.GetExecutingAssembly().GetManifestResourceNames())
             {
-                var to = name.StartsWith("ui/") ? Path.Combine(ui, name.Substring(3)) : name == "WebView2Loader.dll" ? Path.Combine(Temp, name) : null;
+                var to = name.StartsWith("ui/") ? Path.Combine(ui, name.Substring(3)) : null;
                 if (to != null) using (var from = Resource(name)) using (var f = File.Create(to)) from.CopyTo(f);
             }
-            CoreWebView2Environment.SetLoaderDllFolderPath(Temp);
+            CoreWebView2Environment.SetLoaderDllFolderPath(AppDomain.CurrentDomain.BaseDirectory);
             using (var installer = new Installer(Path.Combine(Temp, "tv")))
             {
                 try { CoreWebView2Environment.GetAvailableBrowserVersionString(); }
@@ -80,8 +71,6 @@ namespace Motekey
             }
             for (var i = 0; i < 20 && Directory.Exists(Temp); i++) // the browser lets go of its files a moment later
             {
-                var loader = GetModuleHandle(Path.Combine(Temp, "WebView2Loader.dll")); // nothing needs it any more, and Windows keeps the file of a loaded library
-                if (loader != IntPtr.Zero) FreeLibrary(loader);
                 try { Directory.Delete(Temp, true); }
                 catch (IOException) { Thread.Sleep(300); } catch (UnauthorizedAccessException) { Thread.Sleep(300); }
             }

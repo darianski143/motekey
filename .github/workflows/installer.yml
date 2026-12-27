@@ -15,12 +15,13 @@ jobs:
         run: |
           dotnet build -c Release installer/motekey-installer.csproj
           dotnet build -c Release installer/test/fake -o out/fake
-          Get-FileHash installer/bin/Release/net48/motekey-installer.exe | Format-List
+          Get-FileHash installer/bin/Release/net48/give/* | Format-List
+          Get-ChildItem installer/bin/Release/net48/give/*.dll | Get-AuthenticodeSignature | Format-List Path, Status, SignerCertificate
       - name: Keep the installer
         uses: actions/upload-artifact@v4
         with:
           name: motekey-installer
-          path: installer/bin/Release/net48/motekey-installer.exe
+          path: installer/bin/Release/net48/give
           retention-days: 14
       - name: Try it against a pretend TV
         run: |
@@ -35,7 +36,7 @@ jobs:
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           Add-Type 'using System.Runtime.InteropServices; public static class Dpi { [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint what, int value, System.IntPtr none, uint save); }'
           [Dpi]::SystemParametersInfo(0x9F, 1, [IntPtr]::Zero, 1) # text at 125%, as on many laptops
-          node installer/test/window.js installer/bin/Release/net48/motekey-installer.exe out/fake
+          node installer/test/window.js installer/bin/Release/net48/give/motekey-installer.exe out/fake
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4

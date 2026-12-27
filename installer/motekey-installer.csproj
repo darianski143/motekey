@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- One small exe for Windows 10 and 11, whose .NET Framework 4.8 it uses. Builds on Linux too: dotnet build -c Release -->
+  <!-- A small program for Windows 10 and 11, with Microsoft's WebView2 libraries next to it, whose .NET Framework 4.8 it uses. Builds on Linux too: dotnet build -c Release -->
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <OutputType>WinExe</OutputType>
@@ -25,8 +25,11 @@
     <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md"/>
     <EmbeddedResource Include="ui/index.html;ui/app.js;ui/logo.svg;ui/dev.svg" LogicalName="ui/%(Filename)%(Extension)"/>
     <EmbeddedResource Include="../screen/Outfit.ttf;../screen/Outfit-OFL.txt" LogicalName="ui/%(Filename)%(Extension)"/>
-    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.Core.dll;$(PkgMicrosoft_Web_WebView2)/lib/net462/Microsoft.Web.WebView2.WinForms.dll" LogicalName="%(Filename)%(Extension)"/>
-    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll" LogicalName="WebView2Loader.dll"/>
-    <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt" LogicalName="WebView2-LICENSE.txt"/>
   </ItemGroup>
+  <!-- What people get: everything in plain sight, so antivirus programs can check Microsoft's signatures on the libraries. -->
+  <Target Name="Folder" AfterTargets="Build">
+    <ItemGroup><Give Include="$(OutDir)motekey-installer.exe;$(OutDir)Microsoft.Web.WebView2.Core.dll;$(OutDir)Microsoft.Web.WebView2.WinForms.dll;$(PkgMicrosoft_Web_WebView2)/runtimes/win-x64/native/WebView2Loader.dll"/></ItemGroup>
+    <Copy SourceFiles="@(Give)" DestinationFolder="$(OutDir)give"/>
+    <Copy SourceFiles="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt" DestinationFiles="$(OutDir)give/WebView2-LICENSE.txt"/>
+  </Target>
 </Project>
