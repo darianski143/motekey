@@ -14,7 +14,7 @@
   <a href="#privacy">Privacy</a>
 </p>
 
-<p align="center"><img src="assets/screens/demo.gif" alt="Choosing Kodi for the Media Player button in motekey" width="800"></p>
+<p align="center"><img src="assets/screens/demo-timmy.gif" alt="Choosing Kodi for the Media Player button in motekey" width="800"></p>
 
 Your TV remote has buttons for Netflix, Prime Video, YouTube and other apps. motekey changes what they open. Press Netflix, get Stremio. Press YouTube, get SmartTube. No root needed.
 
@@ -28,8 +28,8 @@ Your TV remote has buttons for Netflix, Prime Video, YouTube and other apps. mot
 
 | | |
 |:---:|:---:|
-| <img src="assets/screens/home.png" alt="The main screen: six dots, one for each app button, next to a drawing of the remote"><br>**Six dots, six buttons** | <img src="assets/screens/choose-app.png" alt="The list of installed apps for the Netflix button"><br>**Choose any app on your TV** |
-| <img src="assets/screens/menu.png" alt="The menu: Updates, Show remote, Tutorial and About"><br>**A small menu** | <img src="assets/screens/update.png" alt="A new version with its release notes"><br>**Updates with release notes** |
+| <img src="assets/screens/home-timmy.png" alt="The main screen: six dots, one for each app button, next to a drawing of the remote"><br>**Six dots, six buttons** | <img src="assets/screens/choose-app.png" alt="The list of installed apps for the Netflix button"><br>**Choose any app on your TV** |
+| <img src="assets/screens/menu-timmy.png" alt="The menu: Updates, Show remote, Tutorial and About"><br>**A small menu** | <img src="assets/screens/update.png" alt="A new version with its release notes"><br>**Updates with release notes** |
 
 <sub>Sample apps, and an example of an update. On your TV you see the apps you have.</sub>
 
@@ -37,7 +37,7 @@ Your TV remote has buttons for Netflix, Prime Video, YouTube and other apps. mot
 
 A short tutorial lets you practice on the real screen. It is only practice, so your buttons stay as they are.
 
-<p align="center"><img src="assets/screens/first-run.gif" alt="The first start: a short tutorial, then Welcome to motekey" width="800"></p>
+<p align="center"><img src="assets/screens/first-run-timmy.gif" alt="The first start: a short tutorial, then Welcome to motekey" width="800"></p>
 
 ## Works with
 
