@@ -26,6 +26,11 @@ jobs:
         run: |
           dotnet run -c Release --project installer/test/run -- out/fake
           if ($LASTEXITCODE) { exit 1 }
+          foreach ($h in 'HKLM:', 'HKCU:') { # lets the test press the window's buttons
+            $k = "$h\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $k -Force | Out-Null
+            Set-ItemProperty $k motekey-installer.exe '--remote-debugging-port=9222'
+          }
           npm install --silent --prefix installer/test playwright-core@1.56.1
           node installer/test/window.js installer/bin/Release/net48/motekey-installer.exe out/fake
       - name: Keep the pictures

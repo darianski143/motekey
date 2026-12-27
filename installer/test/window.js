@@ -7,7 +7,7 @@ const key = path.join(os.homedir(), '.android', 'adbkey');
 const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A System.Windows.Forms,System.Drawing;$s=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$b=New-Object Drawing.Bitmap $s.Width,$s.Height;[Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size);$b.Save('${name}.png')"`);
 (async () => {
   console.log('adb key before:', fs.existsSync(key));
-  const app = spawn(exe, [], {env: {...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222'}});
+  const app = spawn(exe, []);
   let closed = false; app.on('exit', c => { closed = true; console.log('closed with', c); }); app.on('error', e => console.log('did not start:', e.message));
   let b; for (let i = 0; i < 40 && !b; i++) { await wait(500); b = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null); }
   if (!b) {
