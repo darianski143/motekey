@@ -90,7 +90,7 @@ function place(){if(!M.classList.contains('made'))return L.style.transform='';co
  if(M.classList.contains('logs'))return L.style.transform=`translateY(${parseFloat(getComputedStyle(M).paddingTop)-7-y}px)`; // the corner, also where the picture stands above the text
  L.style.transform=`translate(${t.left-m.left-x}px,${t.top-m.top-y-7}px) scale(${t.width/w})`}
 new ResizeObserver(place).observe(M);
-function flip(on){const was=M.classList.contains('made');M.classList.remove('logs');$('log').inert=true;$('news').textContent='';M.classList.toggle('made',on);$('about').inert=!on;for(const e of[$('t'),$('a'),document.querySelector('.right')])e.inert=on;L.setAttribute('aria-expanded',on);place();if(on)dance();if(on)$('back').focus({preventScroll:true});else if(was)L.focus({preventScroll:true})}
+function flip(on){const was=M.classList.contains('made');M.classList.remove('logs');$('log').inert=true;$('news').textContent='';M.classList.toggle('made',on);$('about').inert=!on;for(const e of[$('t'),$('a'),$('prev'),document.querySelector('.right')])e.inert=on;L.setAttribute('aria-expanded',on);place();if(on)dance();if(on)$('back').focus({preventScroll:true});else if(was)L.focus({preventScroll:true})}
 $('back').onclick=()=>flip(false);addEventListener('keydown',e=>{if(e.key==='Escape')M.classList.contains('logs')?unlog():flip(false)});
 dance(); // the installer opens with the first one
 L.onpointerenter=e=>{if(e.pointerType==='mouse')dance()};
@@ -133,7 +133,7 @@ function acts(a){$('a').replaceChildren(...a.map(([t,f],i)=>{const b=document.cr
 function say(h,b,a){$('t').innerHTML=`<h1>${h}</h1>${b}`;acts(a)}
 const details=c=>`motekey installer ${info.version}\nError: ${c}, ${err(c)[2]}\nSaid: ${said}\nmotekey: ${info.app||'not downloaded'}\nTV: ${info.tv||'not connected'}\nPC: ${info.pc}`;
 /* A failed step. Try again goes back to the circle that failed; the ones that do not stop motekey can be passed. */
-function fail(r){stop();M.classList.remove('busy');const c=err(r.code)?r.code:'MK-99',e=err(c),at=step;said=r.said||e[4];
+function fail(r){stop();if(step>3)back();M.classList.remove('busy');const c=err(r.code)?r.code:'MK-99',e=err(c),at=step;said=r.said||e[4];
  say(e[2],`<p>${e[3]}</p>`,{
   'MK-71':[['Close',()=>host('close')]],
   'MK-61':[['Continue',()=>go(5)]],
@@ -145,15 +145,19 @@ function more(c){const n=document.createElement('div');n.className='tag';const t
  const l=document.createElement('a');l.className='alt';l.textContent='Report on GitHub';l.target='_blank';l.rel='noopener';l.href='https://github.com/razandtim/motekey/issues/new?title='+encodeURIComponent(c+': '+err(c)[2])+'&body='+encodeURIComponent('What happened?\n\n\n'+details(c));$('h').replaceChildren(n,b,l)}
 const resume=n=>{from=n;go(4)}; // goes on from circle n, without repeating the ones before
 const note=()=>off?`<p class="small warn">${off==='MK-41'?'motekey may not start by itself. If your buttons do not change, restart the TV and run the installer again.':'motekey is still off. On the TV, open it, press OK on "motekey is off" and turn it on there.'} (${off})</p>`:'';
-function allset(on){say('All done',`<p>Pick up the remote and choose what your buttons open.</p><p>${on?'<b>Developer options</b> are still on. You can turn them off on the TV, in <b>Settings</b>, then <b>System</b>.':'<b>Wireless debugging</b> and <b>Developer options</b> are off.'}</p>`+note(),[['Close',()=>host('close')],['Install on another TV',async()=>{await host('forget');info.tv='';go(1)}]])}
+function allset(on){say('All done',`<p>Pick up the remote and choose what your buttons open.</p><p>${on?'<b>Developer options</b> are still on. You can turn them off on the TV, in <b>Settings</b>, then <b>System</b>.':'<b>Wireless debugging</b> and <b>Developer options</b> are off.'}</p>`+note(),[['Close',()=>host('close')],['Install on another TV',async()=>{await host('forget');info.tv='';typed={ip:'',port:''};go(1)}]])}
+/* Back, on every page until the install starts. The step that looks for the TV moves on by itself, so Back skips it. */
+const back=f=>{$('prev').hidden=!f;$('prev').onclick=f};
+const restart=async()=>{stop();const mine=run;await host('forget');if(mine===run)go(1)};
+let typed={ip:'',port:''}; // so that Back finds the address again. Never leaves this page's memory
 /* Without r, the person chose to type the address. */
-function lost(r){stop();const e=err('MK-11');said=r&&r.said||e[4];
+function lost(r){stop();back(restart);const e=err('MK-11');said=r&&r.said||e[4];
  say(r?e[2]:"Type your TV's address",(r?`<p>Check that the TV and this PC are on the <b>same Wi-Fi</b> and that <b>Wireless debugging</b> is still on. If Windows asks about <b>adb</b>, choose <b>Allow</b>.</p><p>Or type the address shown on the TV's Wireless debugging page:</p>`:`<p>Open <b>Wireless debugging</b> on the TV. The address is on that page.</p>`)+`<div class="f"><label>IP address<input id="ip" inputmode="decimal" placeholder="192.168.0.24" autocomplete="off"></label><label>Port<input id="tvport" inputmode="numeric" placeholder="41235" autocomplete="off"></label></div><p class="small warn" id="no" role="alert"></p>`,
  [['Connect',async()=>{const ip=$('ip').value.trim(),port=$('tvport').value.trim();if(!ip||!port)return(ip?$('tvport'):$('ip')).focus();
-  const x=await host('address',{ip,port});if(x.code){$('no').textContent='That does not look like an address. Copy both numbers from the TV.';return}byHand=true;go(3)}],['Look again',async()=>{await host('forget');go(2)}]]);
- $('p').innerHTML=set('Developer options','Wireless debugging',swr('Use wireless debugging',0,1)+row('IP address and port','192.168.0.24:37045',1)+row('Pair device with pairing code'));if(r)more('MK-11')}
+  const x=await host('address',{ip,port});if(x.code){$('no').textContent='That does not look like an address. Copy both numbers from the TV.';return}typed={ip,port};byHand=true;go(3)}],['Look again',async()=>{await host('forget');go(2)}]]);
+ $('p').innerHTML=set('Developer options','Wireless debugging',swr('Use wireless debugging',0,1)+row('IP address and port','192.168.0.24:37045',1)+row('Pair device with pairing code'));$('ip').value=typed.ip;$('tvport').value=typed.port;if(r)more('MK-11')}
 function stop(){timers.forEach(clearTimeout);timers=[];run++}
-function go(n){stop();step=n;M.classList.toggle('busy',n===4);$('h').replaceChildren();const s=S[n];$('t').innerHTML=s.t;acts(s.a);$('p').innerHTML=s.p();if(n<4)off='';if(s.on)s.on(run)}
+function go(n){stop();step=n;M.classList.toggle('busy',n===4);$('h').replaceChildren();const s=S[n];$('t').innerHTML=s.t;acts(s.a);$('p').innerHTML=s.p();if(n<4)off='';back([null,()=>go(0),restart,byHand?()=>lost():restart][n]);if(s.on)s.on(run)}
 if(window.demo){window.errors=ERR;window.start=go;window.check=releases}
 go(0);host('info').then(x=>{about(x);releases()});
 }

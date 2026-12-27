@@ -42,6 +42,7 @@ namespace Motekey
         string Hosts { get { return Path.Combine(Path.GetDirectoryName(userKey), "adb_known_hosts.pb"); } } // the TVs adb has paired with
         Adb adb;
         Task prepared;
+        int tries; // goes up with every new address or code, so that an old answer changes nothing
         string tv, host, port; // the TV we are connected to, and where it is
 
         public string Version { get; private set; }
@@ -119,6 +120,7 @@ namespace Motekey
         /// <summary>The address typed by hand, when the TV cannot be found.</summary>
         public void Address(string ip, string tvPort)
         {
+            tries++;
             IPAddress parsed;
             int n;
             if (!IPAddress.TryParse(ip, out parsed) || !int.TryParse(tvPort, out n) || n < 1 || n > 65535) throw new Fail("MK-11", "not an address");
@@ -129,6 +131,7 @@ namespace Motekey
         /// <summary>pairPort is only needed next to an address typed by hand.</summary>
         public async Task Pair(string code, string pairPort)
         {
+            var mine = ++tries;
             if (!Regex.IsMatch(code, @"\A\d{6}\z")) throw new Fail("MK-12", "not a code");
             await Prepare();
             var at = host;
@@ -148,7 +151,7 @@ namespace Motekey
             var said = await adb.Run(30, "pair", at + ":" + pairPort, code);
             if (said.IndexOf("Successfully paired", StringComparison.OrdinalIgnoreCase) < 0)
                 throw new Fail(said.Contains("Wrong password") ? "MK-12" : "MK-11", "adb: " + Clean(said));
-            host = at;
+            if (mine == tries) host = at; // the person may have gone back in the meantime
         }
 
         /// <summary>The six circles. Returns false when the last one finds motekey still off.</summary>
@@ -308,6 +311,7 @@ namespace Motekey
         /// <summary>Forgets this TV, to start again or to go on to another one.</summary>
         public async Task Forget()
         {
+            tries++;
             if (tv != null) await adb.Run(5, "disconnect", tv);
             tv = host = port = TvName = null;
         }
