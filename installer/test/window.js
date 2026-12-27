@@ -23,7 +23,7 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
   console.log('window', await p.evaluate(() => innerWidth + 'x' + innerHeight + ' at ' + devicePixelRatio), '| needs', await p.evaluate(() => document.documentElement.scrollHeight));
   must(await p.locator('#ver').textContent() === '1.0', 'installer version'); await p.waitForFunction(() => document.getElementById('app').textContent, null, {timeout: 20000}); console.log('motekey', await p.locator('#app').textContent());
   await p.click('#logo'); await p.click('#upd'); await p.waitForFunction(() => !['', 'Checking'].includes(document.getElementById('news').textContent));
-  must(/motekey \d/.test(await p.locator('#news').textContent()), 'Updates: ' + await p.locator('#news').textContent());
+  must(/motekey is \d|is here/.test(await p.locator('#news').textContent()), 'Updates: ' + await p.locator('#news').textContent());
   await p.locator('.ver').last().click(); await p.waitForSelector('#all article'); must(await p.locator('#all article').count() >= 3, 'the list of all versions'); await wait(700); shot('1b-versions');
   await p.click('#unlog'); await p.locator('.ver').first().click(); await p.waitForFunction(() => /Installer 1\.0/.test(document.getElementById('all').textContent)); must(true, "the installer's own list"); await wait(600); shot('1d-installer');
   await p.click('#unlog'); await p.click('#back'); await wait(500);
@@ -39,7 +39,7 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
   execSync('taskkill /F /IM adb.exe'); await wait(1000); fs.cpSync(fake, tools, {recursive: true}); fs.writeFileSync(path.join(tools, 'scenario.txt'), '');
   await p.fill('#ip', '192.168.0.24'); await p.fill('#tvport', '37045'); await p.click('text=Connect'); await h1('Type the code from your TV');
   await p.fill('#pairing', '482913'); await p.fill('#pairport', '41235'); shot('3-code'); await p.click('#a .go');
-  await h1('motekey is on your TV').catch(async () => { shot('stuck'); must(false, 'stopped at: ' + await p.locator('main').innerText()); }); must(!process.exitCode, 'installed on the pretend TV'); shot('4-installed');
+  let on = true; await h1('motekey is on your TV').catch(async () => { on = false; shot('stuck'); must(false, 'stopped at: ' + await p.locator('main').innerText()); }); must(on, 'installed on the pretend TV'); shot('4-installed');
   await p.click('text=Turn them off'); await h1('All done'); must(true, 'turned off'); await p.click('#a .go');
   for (let i = 0; i < 40 && !closed; i++) await wait(250);
   must(closed, 'the window closes'); const left = fs.existsSync(dir) ? fs.readdirSync(dir, {recursive: true}) : null; must(!left, 'its folder is gone' + (left ? ', but it holds ' + left.slice(0, 20) : '')); console.log('adb key after:', fs.existsSync(key));
