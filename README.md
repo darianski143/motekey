@@ -59,31 +59,61 @@ Tested on one TV so far: **TCL 50C6K** (Android 14) with the **RC833A** Bluetoot
 
 ## Install
 
-You need a Windows PC with `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)) on the same network as the TV.
+You can do it all on the TV, with the remote.
+
+**1. Get motekey**
+
+Install [Downloader by AFTVnews](https://www.aftvnews.com/downloader/) from Google Play on your TV, open it and enter:
+
+```
+github.com/razandtim/motekey/releases/latest/download/motekey.apk
+```
+
+The TV asks you to allow installs from Downloader the first time. Allow it, then choose **Install**.
+
+Or download `motekey.apk` from the [latest release](https://github.com/razandtim/motekey/releases/latest) on your phone or computer, and move it to the TV with a USB stick or an app such as Send Files to TV.
+
+**2. Let it start by itself**
+
+TCL stops new apps from starting by themselves, so motekey would be switched on but never run. On the TV, open **Safety Guard > Permission Shield > Auto Launch** and turn on **motekey**. The names can differ a little between models.
+
+**3. Turn it on**
+
+Open motekey and follow the tutorial. Then press OK on **motekey is off** and turn motekey on in the Accessibility settings. When it says **motekey is on**, choose your apps.
+
+<details>
+<summary><b>If that does not work: install with a computer (ADB)</b></summary>
+
+<br>
+
+Some TVs hide the Auto Launch page, or do not let you turn on Accessibility for apps from outside Google Play. This script installs motekey, allows it to start and turns it on. You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)), on the same network as the TV.
 
 1. On the TV, open Settings > System > About and press OK 7 times on "Android TV OS build".
-2. In System > Developer options, turn on **Wireless debugging**, then pair the PC with `adb pair`.
+2. In System > Developer options, turn on **Wireless debugging**, then pair the computer with `adb pair`.
 3. Download [`tools/install.ps1`](tools/install.ps1) and run it. It downloads the latest motekey for you.
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File install.ps1 -Adb "C:\path\to\adb.exe" -Tv "TV_IP:PORT"
    ```
 
-4. motekey opens on the TV. Follow the tutorial, then choose your apps.
-5. Turn debugging off again. motekey does not need it.
+4. Turn debugging off again. motekey does not need it.
 
-**Why ADB?** TCL stops newly installed apps from starting by themselves, so motekey would be switched on but never run. The script allows auto-start for motekey only.
+</details>
 
-**Update:** when a new version is out, the Menu button gets a yellow dot. Open **Menu > New update**. Android asks you to allow installs from motekey the first time.
+### Update
 
-**Remove:** run the same command with `-Uninstall`.
+When a new version is out, the Menu button gets a yellow dot. Open **Menu > New update**. Android asks you to allow installs from motekey the first time.
+
+### Remove
+
+Uninstall it like any other app, in the TV's Settings > Apps. Your buttons go back to what they did before.
 
 ## If something does not work
 
 | motekey says | What to do |
 |---|---|
-| **motekey is off** | Press OK on it and turn motekey on in Accessibility settings. |
-| **Not started yet** | The TV is blocking auto-start. Run `install.ps1` again. |
+| **motekey is off** | Press OK on it and turn motekey on in the Accessibility settings. If the TV does not let you, install with a computer. |
+| **Not started yet** | The TV is stopping it from starting. Allow it in Safety Guard (step 2), or install with a computer. |
 | **Not installed**, under a button | That app was removed from the TV. Choose another one, or install it again. |
 
 ## Privacy
