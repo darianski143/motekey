@@ -17,6 +17,11 @@ final class Release {
     final String apkUrl;
     final List<String> notes;
 
+    /** Just published: GitHub is still building the APK. */
+    static final class NotReady extends JSONException {
+        NotReady() { super("The release has no " + APK + " yet"); }
+    }
+
     private Release(String version, String apkUrl, List<String> notes) {
         this.version = version;
         this.apkUrl = apkUrl;
@@ -34,7 +39,7 @@ final class Release {
                 return new Release(tag.startsWith("v") ? tag.substring(1) : tag, url, notes(o.optString("body")));
             }
         }
-        throw new JSONException("The release has no " + APK);
+        throw new NotReady();
     }
 
     /** The release text as a few plain lines: its list items, or its sentences if it has no list. */

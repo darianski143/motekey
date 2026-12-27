@@ -153,6 +153,7 @@ public class MainActivity extends Activity {
             if (pageReady) press(key, !Buttons.fromController(event)); // the drawn remote lights up only for a remote
             else if (key.equals("back")) finish();
         }
+        if (event.getAction() == KeyEvent.ACTION_DOWN && key.equals("ok") && event.getRepeatCount() == 3 && pageReady) tell("hold"); // about half a second
         return true;
     }
 

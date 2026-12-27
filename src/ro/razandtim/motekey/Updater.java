@@ -56,11 +56,16 @@ final class Updater {
                     ByteArrayOutputStream body = new ByteArrayOutputStream();
                     try { copy(c.getInputStream(), body, 2 * 1024 * 1024, 0, quiet); } finally { c.disconnect(); }
                     Release r = Release.parse(body.toString("UTF-8"));
-                    if (!Release.isNewer(r.version, installedVersion(context))) { tell("latest", quiet); return; }
+                    if (!Release.isNewer(r.version, installedVersion(context))) {
+                        listener.onUpdate(news("latest", quiet).put("version", r.version).put("notes", new JSONArray(r.notes)));
+                        return;
+                    }
                     latest = r;
                     listener.onUpdate(news("found", quiet).put("version", r.version).put("notes", new JSONArray(r.notes)));
                 } catch (FileNotFoundException e) { // no release published
                     tell("latest", quiet);
+                } catch (Release.NotReady e) {
+                    tell("soon", quiet);
                 } catch (Exception e) {
                     Log.w("motekey", "Update check failed", e);
                     tell("offline", quiet);
