@@ -120,14 +120,13 @@ You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools
 
 ### Update
 
-motekey tells you when there is a new version, and you update it on the TV. Your buttons stay as they are.
+When a new version is out, the Menu button gets a yellow dot. Open **Menu > New update** and choose **Update**. Your buttons stay as they are.
 
 | | |
 |:---:|:---:|
-| <img src="assets/screens/update-1.png" alt="The main screen, with a yellow dot on the Menu button"><br>**1. A yellow dot: open the menu** | <img src="assets/screens/update-2.png" alt="The menu with New update, and the buttons Update and Release notes"><br>**2. Choose Update** |
-| <img src="assets/screens/update-3.png" alt="Six dots that fill up while the update downloads"><br>**3. Wait a moment** | <img src="assets/screens/update-4.png" alt="Almost done: confirm the installation on the next screen"><br>**4. Confirm on the next screen** |
+| <img src="assets/screens/update-dot.png" alt="Close-up of the Menu button with a yellow dot"><br>**A yellow dot: there is an update** | <img src="assets/screens/update-download.png" alt="Six dots that fill up while the update downloads"><br>**The dots fill up as it downloads** |
 
-The first time, Android asks you to allow installs from motekey.
+Then confirm the installation on the next screen. The first time, Android also asks you to allow installs from motekey.
 
 ### Remove
 
