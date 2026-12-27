@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -103,18 +104,23 @@ namespace Motekey
         }
 
         /// <summary>Waits until a TV on this network has Wireless debugging on.</summary>
-        public async Task Find(CancellationToken stop)
+        /// <summary>Waits for a TV and returns how many there are. Which one gets motekey is settled by the code.</summary>
+        public async Task<int> Find(CancellationToken stop)
         {
             await Prepare();
             for (var end = DateTime.UtcNow.AddMinutes(3); DateTime.UtcNow < end; await Task.Delay(1000, stop))
-                if (await Look("connect", null) != null) return;
+            {
+                var tvs = (await Seen()).Where(m => m.Groups[1].Value == "connect").Select(m => m.Groups[2].Value).Distinct().Count();
+                if (tvs > 0) return tvs;
+            }
             throw new Fail("MK-11", "adb: no device found");
         }
 
+        async Task<IEnumerable<Match>> Seen() { return Found.Matches(await adb.Run(10, "mdns", "services")).Cast<Match>(); }
+
         async Task<Match> Look(string what, string at)
         {
-            var all = Found.Matches(await adb.Run(10, "mdns", "services")).Cast<Match>();
-            return all.LastOrDefault(m => m.Groups[1].Value == what && (at == null || m.Groups[2].Value == at));
+            return (await Seen()).LastOrDefault(m => m.Groups[1].Value == what && (at == null || m.Groups[2].Value == at));
         }
 
         /// <summary>The address typed by hand, when the TV cannot be found.</summary>

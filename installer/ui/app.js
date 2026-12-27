@@ -48,8 +48,10 @@ const S=[
   let r=await host('prepare');if(mine!==run)return;if(r.code)return fail(r);
   $('w').lastChild.textContent='Looking for your TV';after(12000,()=>acts([['Type the address instead',()=>lost()]]));
   r=await host('find');if(mine!==run)return;if(r.code==='MK-11')return lost(r);if(r.code)return fail(r);
-  acts([]);$('w').innerHTML='<i class="ok"></i>Found your TV';after(1300,()=>go(3))}},
-{t:`<h1>Type the code from your TV</h1><ol><li><span>Press OK on <b>Wireless debugging</b> to open it.</span></li><li><span>Choose <b>Pair device with pairing code</b>.</span></li></ol><div class="code" id="c">${C.map(c=>`<b style="--c:${c}"></b>`).join('')}<input id="pairing" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Six digit code from the TV"></div><p class="small" id="m">${looking}</p>`,
+  // it may be another TV in the house, so nobody is moved on before theirs is ready
+  $('w').innerHTML='<i class="ok"></i><span></span>';$('w').lastChild.textContent=`Found ${r.found>1?r.found+' TVs':'a TV'}. Continue once yours has Wireless debugging on.`;
+  acts([['Continue',()=>go(3)],['Type the address instead',()=>lost()]])}},
+{t:`<h1>Type the code from your TV</h1><ol><li><span>On the TV you want, open <b>Wireless debugging</b>.</span></li><li><span>Choose <b>Pair device with pairing code</b>.</span></li></ol><div class="code" id="c">${C.map(c=>`<b style="--c:${c}"></b>`).join('')}<input id="pairing" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Six digit code from the TV"></div><p class="small" id="m">${looking}</p>`,
  a:[],p:()=>set('Wireless debugging','Pair with device',`<div class="r"><span>Wi-Fi pairing code<div class="big">482 913</div><em>IP address and port</em>192.168.0.24:41235</span></div>`),
  on(mine){code='';paint();const i=$('pairing');let busy=false;
   const tell=(t,warn)=>{$('m').className='small'+(warn?' warn':'');$('m').textContent=t};
@@ -63,7 +65,7 @@ const S=[
  async on(mine){const d=[...document.querySelectorAll('.dots div')],first=from;from=0;
   for(let i=first;i<=6;i++){d.forEach((e,k)=>{e.classList.toggle('y',k<i);e.classList.toggle('now',k===i)});if(i===6)break;
    const[r]=await Promise.all([host('step',{n:i}),new Promise(f=>setTimeout(f,500))]);if(mine!==run)return;
-   if(r.app)about({app:r.app});if(r.tv)info.tv=r.tv;
+   if(r.app)about({app:r.app});if(r.tv){info.tv=r.tv;$('s').textContent=`Installing on ${r.tv}. Look at that TV now, it may ask you something.`}
    if(r.code){d[i].className='bad';return fail(r)}
    if(i===5&&r.on===false&&!off)off='MK-51'}
   after(900,()=>go(5))}},

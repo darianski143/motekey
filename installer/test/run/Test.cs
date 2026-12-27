@@ -16,7 +16,7 @@ static class Test
     {
         fake = Path.GetFullPath(a[0]);
         await Task.WhenAll(
-            Try("", "on"), Try("not a TCL", "on"), Try("", "on", byHand: true), Try("hidden", "on", byHand: true),
+            Try("", "on"), Try("not a TCL", "on"), Try("two TVs", "on"), Try("", "on", byHand: true), Try("hidden", "on", byHand: true),
             Try("no page", "MK-11 adb: the code page is not open on the TV"), Try("", "MK-12", code: "111111"), Try("gone", "MK-13 adb: failed to connect to TV"),
             Try("INSTALL_FAILED_INSUFFICIENT_STORAGE", "MK-31"), Try("INSTALL_FAILED_VERIFICATION_FAILURE", "MK-32"),
             Try("INSTALL_FAILED_UPDATE_INCOMPATIBLE", "MK-33"), Try("INSTALL_FAILED_INTERNAL_ERROR", "MK-39 INSTALL_FAILED_INTERNAL_ERROR"),
@@ -44,13 +44,15 @@ static class Test
             try
             {
                 i.Use(use);
-                if (byHand) i.Address("192.168.0.24", "37045"); else await i.Find(CancellationToken.None);
+                var tvs = 0;
+                if (byHand) i.Address("192.168.0.24", "37045"); else tvs = await i.Find(CancellationToken.None);
                 await i.Pair(code, byHand ? "41235" : "");
                 var on = true;
                 for (var n = 0; n < 6; n++) on = await i.Step(n);
                 await i.TurnOff();
                 got = on ? "on" : "off";
                 if (use != "" && i.Version != use) got += " but it is version " + i.Version;
+                if (!byHand && tvs != (scenario == "two TVs" ? 2 : 1)) got += " but it found " + tvs + " TVs";
                 if (i.TvName != "55C6K, Android 14") got += " but TV is " + i.TvName;
             }
             catch (Fail f) { got = f.Code + " " + f.Message; }

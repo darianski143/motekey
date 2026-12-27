@@ -38,11 +38,13 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
   console.log(execSync(`"${path.join(tools, 'adb.exe')}" version`).toString().split('\n')[1]); console.log('adb key while open:', fs.existsSync(key));
   await p.click('text=Type the address instead', {timeout: 30000}); await p.fill('#ip', 'tv'); await p.fill('#tvport', '1'); await p.click('text=Connect');
   await p.waitForFunction(() => document.getElementById('no').textContent); must(true, 'a wrong address is refused');
-  execSync('taskkill /F /IM adb.exe'); await wait(1000); fs.cpSync(fake, tools, {recursive: true}); fs.writeFileSync(path.join(tools, 'scenario.txt'), '');
+  execSync('taskkill /F /IM adb.exe'); await wait(1000); fs.cpSync(fake, tools, {recursive: true}); fs.writeFileSync(path.join(tools, 'scenario.txt'), 'two TVs');
   await p.fill('#ip', '192.168.0.24'); await p.fill('#tvport', '37045'); await p.click('text=Connect'); await h1('Type the code from your TV');
   must(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'no scroll bar on the code page');
   await p.click('#prev'); must(await p.inputValue('#ip') === '192.168.0.24', 'Back keeps the address'); await p.click('text=Connect'); await h1('Type the code from your TV');
-  await p.fill('#pairing', '482913'); await p.fill('#pairport', '41235'); shot('3-code'); await p.click('#a .go');
+  await p.fill('#pairport', '41235'); await p.click('#prev'); await p.click('#prev'); await p.click('text=Done');
+  await p.waitForSelector('text=Found 2 TVs'); must(true, 'both TVs are found'); shot('2b-two'); await p.click('#a .go'); await h1('Type the code from your TV'); shot('3-code'); await p.fill('#pairing', '482913');
+  await p.waitForSelector('text=Installing on 55C6K'); must(true, 'says which TV it installs on');
   let on = true; await h1('motekey is on your TV').catch(async () => { on = false; shot('stuck'); must(false, 'stopped at: ' + await p.locator('main').innerText()); }); must(on, 'installed on the pretend TV'); shot('4-installed');
   await p.click('text=Turn them off'); await h1('All done'); must(true, 'turned off'); await p.click('#a .go');
   for (let i = 0; i < 40 && !closed; i++) await wait(250);

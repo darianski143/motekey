@@ -9,7 +9,7 @@ window.demo=async(op,a)=>{switch(op){
   {tag_name:'v0.0.1',published_at:'2026-12-26T22:44:38Z',assets:[],body:'First release. Remap the 6 app buttons on a TCL Google TV remote.'}])};
  case'history':await wait(500);return{all:window.history1};
  case'prepare':await wait(600);return{};
- case'find':await wait(2600);return once('MK-11')||{};
+ case'find':await wait(2600);return once('MK-11')||{found:mode==='two'?2:1};
  case'pair':await wait(700);return once('MK-12')||{};
  case'step':{await wait(900);const n=mode==='MK-99'?1:mode==='MK-13'?0:mode>'MK-13'?+mode[3]-1:-1;return n===a.n&&once(mode)||(a.n===0?{tv:'TCL 55C6K, Android 14'}:{on:true})}
  case'off':await wait(1300);return once('MK-71')||{};
@@ -18,5 +18,5 @@ document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement
 #try select{font:inherit;font-size:16px;color:#fff;min-height:44px;max-width:100%;padding:0 14px;border-radius:10px;border:2px solid #ffffff40;background:var(--navy)}
 #try p{flex-basis:100%;text-align:center;margin:0;font-size:15px;color:#fff}`;document.head.append(s);
  document.body.insertAdjacentHTML('beforeend',`<div id="try"><p>This is a preview. Nothing gets installed.</p><label for="case">Try what happens when</label><select id="case"></select></div>`);const c=document.getElementById('case');
- c.innerHTML='<option value="ok">All goes well</option><option value="new">A new installer is out</option>'+window.errors.map(e=>`<option value="${e[0]}">${e[0]}: ${e[1]}</option>`).join('');
- c.onchange=()=>{mode=c.value;window.check();window.start(mode==='ok'||mode==='new'?0:mode==='MK-11'?2:mode==='MK-12'?3:mode==='MK-71'?5:4)}})}
+ c.innerHTML='<option value="ok">All goes well</option><option value="two">There are two TVs at home</option><option value="new">A new installer is out</option>'+window.errors.map(e=>`<option value="${e[0]}">${e[0]}: ${e[1]}</option>`).join('');
+ c.onchange=()=>{mode=c.value;window.check();window.start(mode==='ok'||mode==='new'||mode==='two'?0:mode==='MK-11'?2:mode==='MK-12'?3:mode==='MK-71'?5:4)}})}

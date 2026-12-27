@@ -179,7 +179,7 @@ namespace Motekey
                     case "prepare": await installer.Prepare(); break;
                     case "find":
                         StopLooking();
-                        await installer.Find(looking.Token);
+                        answer["found"] = await installer.Find(looking.Token);
                         break;
                     case "address": StopLooking(); installer.Address(arg("ip"), arg("port")); break;
                     case "pair": await installer.Pair(arg("code"), arg("port")); break;

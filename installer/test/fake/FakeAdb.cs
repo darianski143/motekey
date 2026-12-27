@@ -29,9 +29,9 @@ static class FakeAdb
 
     static string Answer(string bad, string all)
     {
-        const string tv = "192.168.0.24:37045", on = "adb-SERIAL123-abCDef";
+        const string tv = "192.168.0.24:37045", on = "adb-SERIAL123-abCDef", other = "adb-OTHER456-ghIJkl\t_adb-tls-connect._tcp\t192.168.0.9:40001\n";
         if (all == "mdns services")
-            return "List of discovered mdns services\n" + (bad == "hidden" ? "" : on + "\t_adb-tls-connect._tcp\t" + tv + "\n" + (bad == "no page" ? "" : on + "\t_adb-tls-pairing._tcp\t192.168.0.24:41235"));
+            return "List of discovered mdns services\n" + (bad == "two TVs" ? other : "") + (bad == "hidden" ? "" : on + "\t_adb-tls-connect._tcp\t" + tv + "\n" + (bad == "no page" ? "" : on + "\t_adb-tls-pairing._tcp\t192.168.0.24:41235")) + (bad == "two TVs" ? "\n" + other : "");
         if (all.StartsWith("pair "))
             return all != "pair 192.168.0.24:41235 482913" ? "Failed: Wrong password or connection was dropped." : "Successfully paired to 192.168.0.24:41235 [guid=" + on + "]";
         if (all == "connect " + tv) { if (bad != "gone") Set("connected", "1"); return bad == "gone" ? "failed to connect to " + tv : "connected to " + tv; }
