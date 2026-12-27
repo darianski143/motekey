@@ -45,3 +45,19 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" motekey.apk --title "motekey $GITHUB_REF_NAME" --generate-notes
           fi
+  installer:
+    needs: release # motekey.apk first: TVs look for it as soon as the release is out
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Windows installer and add it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dotnet build -c Release installer/motekey-installer.csproj
+          if ($LASTEXITCODE) { exit 1 }
+          Compress-Archive installer/bin/Release/net48/give/* motekey-installer.zip
+          $v = ([xml](Get-Content installer/motekey-installer.csproj)).Project.PropertyGroup.Version -replace '\.0$'
+          gh release upload $env:GITHUB_REF_NAME "motekey-installer.zip#motekey installer $v" --clobber # the installer reads its newest version from this label
+          exit $LASTEXITCODE
