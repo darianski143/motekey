@@ -94,8 +94,8 @@ let kept;
 const goodbye=()=>setTimeout(()=>Native.leave(),220); // the press is seen first
 /* Start screen: the logo's dots light up one by one, then fly out and become the six buttons.
    why: 'open' is a normal start, 'first' goes on to the intro, 'welcome' closes the first run. Any key skips it. */
-let landing2,last;
-/* On a normal start the dots always light up first, then do one of these. Never on the first run or the welcome.
+let landing2,turn=start.turn;
+/* One animation per normal start, in turn: the dots light up as above, then these, then from the top. Never on the first run or the welcome.
    Each gives dot i its [keyframes, duration, delay]. Dots sit 18.75 apart sideways and 19.5 down, in the logo's own units. */
 const X=i=>i%3*18.75,Y=i=>(i>2)*19.5,RING=[0,1,2,5,4,3],at=(x,y,s=1,offset)=>({transform:`translate(${x}px,${y}px) scale(${s})`,...(offset&&{offset})});
 const DANCE=[
@@ -112,8 +112,9 @@ function splash(why){
   [...big.querySelector('g').children].forEach((d,i)=>d.style.animationDelay=(why==='welcome'?500:250)+i*140+'ms');
   let ms=1600;
   if(why==='open'&&!still.matches){
-    let n;do n=Math.floor(Math.random()*DANCE.length);while(n===last);last=n;
-    [...big.querySelector('g').children].forEach((d,i)=>{const[k,duration,wait]=DANCE[n](i),delay=1420+wait;d.animate(k,{duration,delay,easing:'ease-in-out'});ms=Math.max(ms,delay+duration+150)});
+    const n=turn;turn=(turn+1)%(DANCE.length+1);Native.turn(turn);
+    if(n){el.classList.add('dance');ms=0;
+      [...big.querySelector('g').children].forEach((d,i)=>{const[k,duration,wait]=DANCE[n-1](i),delay=350+wait;d.animate(k,{duration,delay,easing:'ease-in-out'});ms=Math.max(ms,delay+duration+150)})}
   }
   void el.offsetWidth;show('splash');
   clearTimeout(landing2);landing2=setTimeout(land,still.matches?1200:why==='welcome'?2300:ms);

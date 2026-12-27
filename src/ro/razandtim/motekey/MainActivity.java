@@ -313,7 +313,7 @@ public class MainActivity extends Activity {
     private final class Native {
         @JavascriptInterface public String start() throws JSONException {
             return new JSONObject().put("first", !prefs().getBoolean("welcomed", false))
-                .put("remote", prefs().getBoolean("remote", true)).put("version", Updater.installedVersion(MainActivity.this)).toString();
+                .put("remote", prefs().getBoolean("remote", true)).put("turn", prefs().getInt("turn", 0)).put("version", Updater.installedVersion(MainActivity.this)).toString();
         }
 
         @JavascriptInterface public void ready() {
@@ -345,6 +345,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void welcomed() { prefs().edit().putBoolean("welcomed", true).apply(); }
+        /** Which start animation comes next. */
+        @JavascriptInterface public void turn(int next) { prefs().edit().putInt("turn", next).apply(); }
         @JavascriptInterface public void showRemote(boolean show) { prefs().edit().putBoolean("remote", show).apply(); }
         @JavascriptInterface public void check() { updater.check(false); }
         @JavascriptInterface public void install() { updater.install(); }

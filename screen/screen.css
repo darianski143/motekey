@@ -93,7 +93,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #splash .big{width:960px;overflow:visible}
 #splash p{margin:0;font-size:72px;font-weight:500;color:var(--soft);animation:rise .5s var(--out) backwards}
 #splash .big path{transform-box:fill-box;transform-origin:center}
-#splash g path{animation:light .42s var(--out) backwards}#splash.welcome g path{animation-name:hop}
+#splash g path{animation:light .42s var(--out) backwards}#splash.welcome g path{animation-name:hop}#splash.dance g path{animation:none}
 @keyframes light{from{fill:#2b3860;transform:scale(.72)}55%{transform:scale(1.14)}}
 @keyframes hop{45%{transform:translateY(-55%)}}
 @keyframes rise{from{opacity:0;transform:translateY(24px)}}
