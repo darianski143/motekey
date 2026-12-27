@@ -72,8 +72,8 @@ Windows may warn about the installer, because it is new and not signed yet. Choo
 If something goes wrong, you see a code such as MK-12. [What each code means](installer/INSTALLER-ERRORS.md).
 
 <details>
-<summary><h3>Why it needs a computer</h3></summary>
-<dl><dd>
+<summary><b>Why it needs a computer</b></summary>
+<br><dl><dd>
 
 TCL stops new apps from starting by themselves, and the C6K series does not show the setting that allows it. The installer allows it for motekey only. In some countries, Google Play Protect also blocks motekey when you download it on the TV, with "App blocked to protect your device". This happens to apps from outside Google Play that use Accessibility, and motekey needs Accessibility to notice the buttons.
 
@@ -81,8 +81,8 @@ TCL stops new apps from starting by themselves, and the C6K series does not show
 </details>
 
 <details>
-<summary><h3>Install with a script instead</h3></summary>
-<dl><dd>
+<summary><b>Install with a script instead</b></summary>
+<br><dl><dd>
 
 You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools/releases/platform-tools)).
 
@@ -100,8 +100,8 @@ You need Windows and `adb` ([Platform-Tools](https://developer.android.com/tools
 </details>
 
 <details>
-<summary><h3>Install on the TV, without a computer</h3></summary>
-<dl><dd>
+<summary><b>Install on the TV, without a computer</b></summary>
+<br><dl><dd>
 
 **This does not work everywhere.** This is only for TVs that have the **Auto Launch** page (**Safety Guard > Permission Shield > Auto Launch**), in countries where Play Protect does not block it. On a TCL 55C6K in Romania it was blocked.
 
