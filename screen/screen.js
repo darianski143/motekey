@@ -261,8 +261,9 @@ window.motekey={
   open(){if(S.scene==='pick'||S.scene==='done')grow(false);const first=start.first&&!S.welcomed;stopTour();S.upd=rest();splash(first?'first':'open')},
   back(){if(S.upd==='confirm')setTimeout(()=>{if(S.upd==='confirm'){S.upd=rest();draw()}},1500)}, // Android's install screen was left
 };
-const size=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`};
-addEventListener('resize',size);size();
+// Measured from the layout: in a WebView, innerWidth can still be in the TV's own pixels when the page starts
+const size=()=>{const{clientWidth:w,clientHeight:h}=document.body,k=Math.min(w/1920,h/1080);$('stage').style.transform=`translate(${(w-1920*k)/2}px,${(h-1080*k)/2}px) scale(${k})`};
+new ResizeObserver(size).observe(document.body);size();
 Native.ready();
 document.fonts.load('600 32px Outfit').catch(()=>{}).then(()=>splash(start.first?'first':'open'));
 }
