@@ -50,6 +50,13 @@ namespace Motekey
         Task prepared;
         int tries; // goes up with every new address or code, so that an old answer changes nothing
         string tv, host, port; // the TV we are connected to, and where it is
+        bool usb; // a TV without Wireless debugging: USB debugging answers on the network too, and the TV asks instead of showing a code
+        const string UsbPort = "5555";
+#if TEST
+        const int AllowSeconds = 6;
+#else
+        const int AllowSeconds = 60;
+#endif
 
         public string Version { get; private set; }
         public string TvName { get; private set; }
@@ -137,7 +144,11 @@ namespace Motekey
             if (!IPAddress.TryParse(ip, out parsed) || !int.TryParse(tvPort, out n) || n < 1 || n > 65535) throw new Fail("MK-11", "not an address");
             host = parsed.ToString();
             port = n.ToString();
+            usb = false;
         }
+
+        /// <summary>The address of a TV that only has USB debugging. There is no code: the TV asks when we connect.</summary>
+        public void UsbAddress(string ip) { Address(ip, UsbPort); usb = true; }
 
         /// <summary>pairPort is only needed next to an address typed by hand.</summary>
         public async Task Pair(string code, string pairPort)
@@ -182,6 +193,7 @@ namespace Motekey
 
         async Task Connect()
         {
+            if (usb) { await ConnectUsb(); return; }
             var said = "device offline";
             for (var i = 0; i < 12; i++)
             {
@@ -196,9 +208,32 @@ namespace Motekey
                 tv = host + ":" + at;
                 said = await adb.Run(15, "connect", tv);
                 if (await adb.Run(10, "-s", tv, "get-state") != "device") continue;
-                TvName = Regex.Replace(await Shell("getprop ro.product.model; getprop ro.build.version.release"), @"\s*\n\s*", ", Android ");
+                await Name();
                 return;
             }
+            throw new Fail("MK-13", "adb: " + Clean(said));
+        }
+
+        async Task Name() { TvName = Regex.Replace(await Shell("getprop ro.product.model; getprop ro.build.version.release"), @"\s*\n\s*", ", Android "); }
+
+        /// <summary>Waits for the person to choose Allow on the TV. A TV that does not answer at all is given up on sooner.</summary>
+        async Task ConnectUsb()
+        {
+            await Prepare();
+            tv = host + ":" + port;
+            var asked = false;
+            var said = "";
+            var end = DateTime.UtcNow.AddSeconds(AllowSeconds);
+            for (var i = 0; DateTime.UtcNow < end && (asked || i < 4); i++)
+            {
+                if (i > 0) await Task.Delay(1000);
+                if (!asked) said = await adb.Run(15, "connect", tv);
+                var state = await adb.Run(10, "-s", tv, "get-state");
+                if (state == "device") { await Name(); return; }
+                asked = state.Contains("unauthorized") || state.Contains("authorizing");
+            }
+            await adb.Run(5, "disconnect", tv); // so that the TV asks again next time
+            if (asked) throw new Fail("MK-14", "adb: device unauthorized");
             throw new Fail("MK-13", "adb: " + Clean(said));
         }
 
@@ -330,7 +365,7 @@ namespace Motekey
                 if (await adb.Run(5, "-s", tv, "get-state") != "device") return;
                 await Task.Delay(1000);
             }
-            throw new Fail("MK-71", "Wireless debugging is still on");
+            throw new Fail("MK-71", "debugging is still on");
         }
 
         /// <summary>Forgets this TV, to start again or to go on to another one.</summary>
@@ -339,6 +374,7 @@ namespace Motekey
             tries++;
             if (tv != null) await adb.Run(5, "disconnect", tv);
             tv = host = port = TvName = null;
+            usb = false;
         }
 
         async Task<string> Shell(string command)

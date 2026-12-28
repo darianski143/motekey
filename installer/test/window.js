@@ -36,7 +36,9 @@ const shot = name => execSync(`powershell -NoProfile -Command "Add-Type -A Syste
   must(await p.locator('.tag').count() === 0, "Google's tools are here and their server runs"); shot('2-looking');
   const dir = path.join(os.tmpdir(), 'motekey-installer-' + app.pid), tools = path.join(dir, 'tv', 'platform-tools');
   console.log(execSync(`"${path.join(tools, 'adb.exe')}" version`).toString().split('\n')[1]); console.log('adb key while open:', fs.existsSync(key));
-  await p.click('text=Type the address instead', {timeout: 30000}); await p.fill('#ip', 'tv'); await p.fill('#tvport', '1'); await p.click('text=Connect');
+  await p.click('#nowd'); await h1('Use USB debugging instead'); must(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'no scroll bar on the USB debugging page');
+  await p.fill('#ip', 'tv'); await p.click('text=Connect'); await p.waitForFunction(() => document.getElementById('no').textContent); must(true, 'a wrong address is refused there too'); shot('2a-usb'); await p.click('#prev'); await h1('Turn on Wireless debugging');
+  await p.click('text=Type the address instead', {timeout: 60000}); await p.fill('#ip', 'tv'); await p.fill('#tvport', '1'); await p.click('text=Connect');
   await p.waitForFunction(() => document.getElementById('no').textContent); must(true, 'a wrong address is refused');
   execSync('taskkill /F /IM adb.exe'); await wait(1000); fs.cpSync(fake, tools, {recursive: true}); fs.writeFileSync(path.join(tools, 'scenario.txt'), 'two TVs');
   await p.fill('#ip', '192.168.0.24'); await p.fill('#tvport', '37045'); await p.click('text=Connect'); await h1('Type the code from your TV');

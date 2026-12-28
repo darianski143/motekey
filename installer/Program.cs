@@ -197,6 +197,7 @@ namespace Motekey
                         answer["found"] = await installer.Find(looking.Token);
                         break;
                     case "address": StopLooking(); installer.Address(arg("ip"), arg("port")); break;
+                    case "usb": StopLooking(); installer.UsbAddress(arg("ip")); break;
                     case "pair": await installer.Pair(arg("code"), arg("port")); break;
                     case "step":
                         answer["on"] = await installer.Step(int.Parse(arg("n")));

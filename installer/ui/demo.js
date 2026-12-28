@@ -12,7 +12,7 @@ window.demo=async(op,a)=>{switch(op){
  case'prepare':await wait(600);return{};
  case'find':await wait(2600);return once('MK-11')||{found:mode==='two'?2:1};
  case'pair':await wait(700);return once('MK-12')||{};
- case'step':{await wait(900);const n=mode==='MK-99'?1:mode==='MK-13'?0:mode>'MK-13'?+mode[3]-1:-1;return n===a.n&&once(mode)||(a.n===0?{tv:'TCL 55C6K, Android 14'}:{on:true})}
+ case'step':{await wait(900);const n=mode==='MK-99'?1:mode==='MK-13'?0:mode==='MK-14'?0:mode>'MK-13'?+mode[3]-1:-1;return n===a.n&&once(mode)||(a.n===0?{tv:'TCL 55C6K, Android 14'}:{on:true})}
  case'off':await wait(1300);return once('MK-71')||{};
  case'update':await wait(1800);if(mode==='MK-81')return{code:'MK-81',said:'checksum does not match'};location.reload();return new Promise(()=>{});
  case'close':location.reload();return new Promise(()=>{})}return{}};
