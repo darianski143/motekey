@@ -1,6 +1,6 @@
 # motekey installer: error codes
 
-The installer shows a code when something goes wrong. The first digit is the step, in the order of the six circles: 1 connect, 2 download, 3 install, 4 start by itself, 5 turn on, 6 open. 7 is the clean-up after the install.
+The installer shows a code when something goes wrong. The first digit is the step, in the order of the six circles: 1 connect, 2 download, 3 install, 4 start by itself, 5 turn on, 6 open. 7 is the clean-up after the install, 8 is the update of the installer itself.
 
 | Code | What happened | What to do |
 |---|---|---|
@@ -18,6 +18,7 @@ The installer shows a code when something goes wrong. The first digit is the ste
 | **MK-51** | motekey did not turn on | It is installed. On the TV, open motekey, press OK on "motekey is off" and turn it on there. |
 | **MK-61** | motekey is on, but did not open | Your install is fine. Open motekey from the apps on your TV. |
 | **MK-71** | The TV kept them on | motekey is installed and works. On the TV, open Settings, System, Developer options and turn off the switch at the top. That turns off Wireless debugging too. |
+| **MK-81** | The installer did not update | Nothing was changed. Try again, or download the new installer from GitHub. |
 | **MK-99** | Something unexpected happened | Close the installer, open it again and try once more. If it comes back, send us the details. |
 
 ## Still stuck?

@@ -32,7 +32,12 @@ namespace Motekey
 #else
             "windows.zip";
 #endif
-        const string All = "https://api.github.com/repos/razandtim/motekey/releases?per_page=100", Tagged = "https://api.github.com/repos/razandtim/motekey/releases/tags/v", Latest = "https://api.github.com/repos/razandtim/motekey/releases/latest";
+#if UPDATETEST // the "old" installer in the update test, which asks the test instead of GitHub
+        const string All = "http://127.0.0.1:8099/releases", Files = "http://127.0.0.1:8099/";
+#else
+        const string All = "https://api.github.com/repos/razandtim/motekey/releases?per_page=100", Files = "https://github.com/razandtim/motekey/releases/download/";
+#endif
+        const string Tagged = "https://api.github.com/repos/razandtim/motekey/releases/tags/v", Latest = "https://api.github.com/repos/razandtim/motekey/releases/latest";
         static readonly Regex Found = new Regex(@"_adb-tls-(connect|pairing)\._tcp\.?\s+(\S+):(\d+)\s*$", RegexOptions.Multiline);
         static readonly Regex Lost = new Regex(@"error: (device|no devices|closed|timeout|protocol fault)|device offline|device '[^']*' not found");
 
@@ -224,11 +229,25 @@ namespace Motekey
             if (Tag(text) == "" || !asset.Success) throw new Fail("MK-22", "the release has no motekey.apk yet");
             var apk = Path.Combine(Dir, "motekey.apk");
             await Download(asset.Groups[2].Value, apk, "MK-22");
-            using (var sha = SHA256.Create())
-            using (var f = File.OpenRead(apk))
-                if (BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant() != asset.Groups[1].Value)
-                    throw new Fail("MK-23", "checksum does not match");
+            if (Sha(apk) != asset.Groups[1].Value) throw new Fail("MK-23", "checksum does not match");
             Version = Tag(text);
+        }
+
+        static string Sha(string file)
+        {
+            using (var sha = SHA256.Create())
+            using (var f = File.OpenRead(file))
+                return BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
+        }
+
+        /// <summary>Downloads a newer installer and puts it in this folder. Returns the program to start. digest is what GitHub says about the file.</summary>
+        public async Task<string> GetInstaller(string url, string digest, string folder)
+        {
+            if (!url.StartsWith(Files) || !Regex.IsMatch(url, @"/motekey-installer\.zip\z") || !Regex.IsMatch(digest, @"\Asha256:[0-9a-f]{64}\z")) throw new Fail("MK-81", "not our download");
+            var zip = Path.Combine(Dir, "installer.zip");
+            await Download(url, zip, "MK-81");
+            if ("sha256:" + Sha(zip) != digest) throw new Fail("MK-81", "checksum does not match");
+            return Update.Swap(zip, folder);
         }
 
         async Task Install()

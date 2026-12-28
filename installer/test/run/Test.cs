@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,6 +23,7 @@ static class Test
             Try("INSTALL_FAILED_UPDATE_INCOMPATIBLE", "MK-33"), Try("INSTALL_FAILED_INTERNAL_ERROR", "MK-39 INSTALL_FAILED_INTERNAL_ERROR"),
             Try("pulled", "MK-13 adb: adb: device offline"), Try("autostart", "MK-41 AUTO_START: ignore"), Try("never on", "MK-51"), Try("odd list", "MK-51"),
             Try("no start", "MK-61"), Try("kept on", "MK-71"), Try("newer on it", "on", use: "1.0"), Try("newer on it", "MK-39 INSTALL_FAILED_VERSION_DOWNGRADE"), Try("", "MK-22 HTTP error 404", use: "0.9.9"), Try("", "MK-22 no such version", use: "1.0/../x"), Try("wifi stays", "MK-71"), Address());
+        Swaps();
         Console.WriteLine(failed == 0 ? "installer tests OK" : failed + " failed");
         return failed;
     }
@@ -72,6 +74,37 @@ static class Test
             try { Directory.Delete(dir + "-tv", true); break; }
             catch (UnauthorizedAccessException) when (n < 20) { await Task.Delay(250); }
             catch (IOException) when (n < 20) { await Task.Delay(250); }
+    }
+
+    /// <summary>The installer's own update: all files or none.</summary>
+    static void Swaps()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "motekey-test-" + Guid.NewGuid().ToString("N"));
+        Func<string, string[], string> run = (what, inZip) =>
+        {
+            var dir = Path.Combine(root, what); Directory.CreateDirectory(dir);
+            foreach (var f in new[] { "motekey-installer.exe", "WebView2Loader.dll", "holiday.jpg" }) File.WriteAllText(Path.Combine(dir, f), "old");
+            if (what == "one file stuck") Directory.CreateDirectory(Path.Combine(dir, "WebView2Loader.dll.motekey-old")); // cannot be deleted as a file, so the swap stops halfway
+            var zip = Path.Combine(root, what + ".zip");
+            using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+                foreach (var f in inZip) using (var w = new StreamWriter(z.CreateEntry(f).Open())) w.Write("new");
+            if (what == "damaged") File.WriteAllText(zip, "not a zip");
+            string got;
+            try { got = Path.GetFileName(Update.Swap(zip, dir)); Update.Tidy(dir); } catch (Fail f) { got = f.Code; }
+            return got + " " + string.Join(" ", Directory.GetFiles(dir).OrderBy(f => f, StringComparer.Ordinal).Select(f => Path.GetFileName(f) + "=" + File.ReadAllText(f)));
+        };
+        const string before = "MK-81 WebView2Loader.dll=old holiday.jpg=old motekey-installer.exe=old";
+        Say("update", run("update", new[] { "motekey-installer.exe", "WebView2Loader.dll", "more.dll" }), "motekey-installer.exe WebView2Loader.dll=new holiday.jpg=old more.dll=new motekey-installer.exe=new");
+        Say("update, one file stuck", run("one file stuck", new[] { "motekey-installer.exe", "WebView2Loader.dll" }), before);
+        Say("update, damaged", run("damaged", new[] { "motekey-installer.exe" }), before);
+        Say("update, outside the folder", run("outside", new[] { "motekey-installer.exe", "../evil.exe" }), before);
+        Say("update, no installer in it", run("empty", new[] { "readme.txt" }), before);
+        if (File.Exists(Path.Combine(root, "evil.exe"))) Say("update, outside the folder", "written", "refused");
+        Directory.Delete(root, true);
+        using (var i = new Installer(Path.Combine(Path.GetTempPath(), "motekey-test-" + Guid.NewGuid().ToString("N")), "adb"))
+            foreach (var url in new[] { "https://example.com/motekey-installer.zip", "https://github.com/razandtim/motekey/releases/download/v1/other.zip" })
+                try { i.GetInstaller(url, "sha256:" + new string('0', 64), root).GetAwaiter().GetResult(); Say(url, "accepted", "MK-81"); }
+                catch (Fail f) { Say(url, f.Code + " " + f.Message, "MK-81 not our download"); }
     }
 
     static async Task Address()

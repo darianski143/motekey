@@ -2,6 +2,14 @@
 
 The installer shows this list when you click its version behind the logo. Newest first; the date goes right after the version.
 
+## 1.1, 2026-12-29
+
+The installer updates itself.
+
+- Update now gets the newest installer, puts it in place of the old one and opens it again
+- The first page says when a newer installer is out
+- Updates also shows a trial version of motekey, when there is one
+
 ## 1.0, 2026-12-27
 
 The first installer with a window. No commands to type.

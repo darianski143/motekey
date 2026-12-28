@@ -16,6 +16,7 @@ const ERR=[["MK-11", "The TV was not found", "We can't find your TV", "Check tha
 ["MK-51", "motekey does not turn on", "motekey did not turn on", "It is installed. On the TV, open motekey, press OK on \"motekey is off\" and turn it on there.", "service not bound"],
 ["MK-61", "motekey does not open", "motekey is on, but did not open", "Your install is fine. Open motekey from the apps on your TV.", "am start: error"],
 ["MK-71", "Developer options stay on", "The TV kept them on", "motekey is installed and works. On the TV, open Settings, System, Developer options and turn off the switch at the top. That turns off Wireless debugging too.", "settings: permission denied"],
+["MK-81", "The installer does not update", "The installer did not update", "Nothing was changed. Try again, or download the new installer from GitHub.", "checksum does not match"],
 ["MK-99", "Something unexpected", "Something unexpected happened", "Close the installer, open it again and try once more. If it comes back, send us the details.", "unexpected error"]];
 const err=c=>ERR.find(e=>e[0]===c);
 const STEPS=['Connect to the TV','Get motekey','Install it','Let it start by itself','Turn it on','Open it'];
@@ -35,7 +36,7 @@ const looking='Keep the code open on the TV while you type.';
 const S=[
 {t:`<h1>Put motekey on your TV</h1><p>This installs motekey and turns it on. You only follow a few steps on the TV.</p><p>Your TV and this PC need to be on the <b>same Wi-Fi</b>.</p><p class="small">It also downloads <b>adb</b>, Google's Android tool. If Windows asks about it, choose <b>Allow</b>. By continuing you accept <a style="color:#fff" target="_blank" rel="noopener" href="https://developer.android.com/tools/releases/platform-tools">Google's terms</a>.</p>`,
  a:[['Start',()=>{host('prepare');go(1)}]],p:()=>tv(`<div class="home"><img src="logo.svg" alt=""></div>`),
- on(){if(!old)return;$('t').querySelector('h1').textContent=`Put motekey ${old} on your TV`;$('t').querySelector('p').outerHTML=info.app&&newer(old,info.app)?'<p>This is a <b>trial version</b>, for testing before everyone gets it.</p>':'<p>This is an older version. If your TV has a newer one, it is removed first, <b>together with your button choices</b>.</p>';
+ on(){offer();if(!old)return;$('t').querySelector('h1').textContent=`Put motekey ${old} on your TV`;$('t').querySelector('p').outerHTML=info.app&&newer(old,info.app)?'<p>This is a <b>trial version</b>, for testing before everyone gets it.</p>':'<p>This is an older version. If your TV has a newer one, it is removed first, <b>together with your button choices</b>.</p>';
   acts([['Start',()=>{host('prepare');go(1)}],['Use the newest instead',()=>use('')]])}},
 {t:`<h1>Unlock the developer menu</h1><ol><li><span>On the TV, open <b>Settings</b>, then <b>System</b>, then <b>About</b>.</span></li><li><span>Go down to <b>Android TV OS build</b> and press <b>OK 7 times</b>.</span></li></ol>`,
  a:[['Done',()=>go(2)],['It is already unlocked',()=>go(2)]],
@@ -108,13 +109,23 @@ let found=null,shown=0,opener=null;
 const newest=all=>all.find(r=>!r.prerelease)||all[0];
 async function releases(){const r=await host('releases');let all;try{all=r.code?null:JSON.parse(r.all)}catch{}if(!all||!all.length)return null;
  // the installer's own version is the label of its file, such as "motekey installer 1.1"
- found=all.filter(r=>!r.prerelease).flatMap(r=>r.assets).filter(a=>a.name==='motekey-installer.zip').map(a=>({url:a.browser_download_url,v:(/[\d.]+$/.exec(a.label||'')||[''])[0]})).find(a=>a.v&&newer(a.v,info.version))||null;
- M.classList.toggle('new',!!found);L.title=found?`Installer ${found.v} is here`:'';about({app:newest(all).tag_name.replace(/^v/,'')});return all}
+ found=all.filter(r=>!r.prerelease).flatMap(r=>r.assets).filter(a=>a.name==='motekey-installer.zip').map(a=>({url:a.browser_download_url,digest:a.digest||'',v:(/[\d.]+$/.exec(a.label||'')||[''])[0]})).find(a=>a.v&&newer(a.v,info.version))||null;
+ M.classList.toggle('new',!!found);L.title=found?`Installer ${found.v} is here`:'';about({app:newest(all).tag_name.replace(/^v/,'')});offer();return all}
+// a newer installer is also on the first page, where everyone sees it
+function offer(){if(!found||step||old||$('newer'))return;const b=el('button','Update the installer');b.id='newer';b.className='alt';b.onclick=()=>{flip(true);update()};$('a').append(b)}
 const offline='GitHub did not answer. Check that this PC is online, then try again.';
 $('upd').onclick=async()=>{const n=$('news'),b=$('upd');if(b.disabled)return;b.disabled=true;n.textContent='Checking';dance();const all=await releases();b.disabled=false;
  if(!all)return n.textContent=offline;
- if(!found)return n.textContent=`You have the newest installer. The newest motekey is ${info.app}.`;
- const l=el('a','Download it');l.href=found.url;l.target='_blank';l.rel='noopener';n.replaceChildren(`Installer ${found.v} is here. `,l)};
+ if(!found){n.textContent=`You have the newest installer. The newest motekey is ${info.app}.`;
+  const t=all.find(r=>r.prerelease&&r.assets.some(a=>a.name==='motekey.apk')&&newer(r.tag_name.replace(/^v/,''),info.app));
+  if(t){const v=t.tag_name.replace(/^v/,''),l=el('button','Try '+v);l.className='link';l.onclick=()=>use(v);n.append(` A trial version is out too. `,l)}return}
+ const l=el('button','Update now');l.className='link';l.onclick=update;n.replaceChildren(`Installer ${found.v} is here. `,l)};
+/* Gets the newer installer, which takes the place of this one and opens by itself */
+let updating=false;
+async function update(){if(updating)return;const n=$('news');if(step===4&&M.classList.contains('busy'))return n.textContent='Your TV is being set up. Update when that is done.';
+ updating=$('upd').disabled=true;n.innerHTML=wait('Updating. The installer opens again by itself');const r=await host('update',{url:found.url,digest:found.digest});if(!r.code)return; // this window is closing
+ updating=$('upd').disabled=false;const e=err(r.code)||err('MK-99'),l=el('a','Download it');l.href='https://github.com/razandtim/motekey/releases/latest';l.target='_blank';l.rel='noopener';
+ const again=el('button','Try again');again.className='link';again.onclick=update;n.replaceChildren(`The installer did not update (${e[0]}). `,again,' or ',l)}
 // CHANGELOG.md in the same shape as the releases
 async function history(){const r=await host('history');return r.code?null:r.all.split(/^## /m).slice(1).map(t=>{const[,v,when,body]=/^([\d.]+), (\S+)([^]*)/.exec(t)||[];return{tag_name:v||'',published_at:when,body,own:true}}).filter(r=>r.tag_name)}
 function notes(r,first){const a=el('article',''),h=el('h2',(r.own?'Installer ':'motekey ')+r.tag_name.replace(/^v/,'')),when=new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});let list=null,n=0;
@@ -163,5 +174,5 @@ function lost(r){stop();back(restart);const e=err('MK-11');said=r&&r.said||e[4];
 function stop(){timers.forEach(clearTimeout);timers=[];run++}
 function go(n){stop();step=n;M.classList.toggle('busy',n===4);$('h').replaceChildren();const s=S[n];$('t').innerHTML=s.t;acts(s.a);$('p').innerHTML=s.p();if(n<4)off='';back([null,()=>go(0),restart,byHand?()=>lost():restart][n]);if(s.on)s.on(run)}
 if(window.demo){window.errors=ERR;window.start=go;window.check=releases}
-go(0);host('info').then(x=>{about(x);releases()});
+go(0);host('info').then(x=>{about(x);if(x.updated){flip(true);$('news').textContent=`Updated. You now have installer ${x.version}.`}releases()});
 }
