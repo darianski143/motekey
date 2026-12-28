@@ -39,7 +39,7 @@ public class KeyService extends AccessibilityService {
         if (event.getRepeatCount() > 0) return held.contains(press);
         held.remove(press);
         if (Buttons.fromController(event)) return false;
-        if (!Link.toScreen(button) && !open(code)) return false;
+        if (!Link.toScreen(button) && !open(Buttons.CODES[button])) return false;
         held.add(press);
         return true;
     }

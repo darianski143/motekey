@@ -18,10 +18,10 @@ public class Link extends Service {
     // From the screen
     static final int HELLO = 1; // replyTo: where to send the messages below
     static final int FRONT = 2; // arg1: 1 while motekey is on screen
-    static final int SET = 3;   // arg1: button position, data: pkg and label, or no pkg for TV default
+    static final int SET = 3;   // arg1: position in Buttons.CODES, data: pkg and label, or no pkg for TV default
     // To the screen
     static final int STATE = 4; // data: running, pkgs, labels
-    static final int KEY = 5;   // arg1: button position
+    static final int KEY = 5;   // arg1: position in Buttons.CODES
 
     private static Link link;
     private static Messenger screen;

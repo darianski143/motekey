@@ -3,21 +3,33 @@
 let spun=0,landing;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';'); // app and remote names come from the TV
 const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion: reduce)');
-const KEYS=['Netflix','Prime Video','YouTube','Media Player','TCL Channel','Disney+'];
+const NAMES=['Netflix','Prime Video','YouTube','Media Player','TCL Channel','Disney+','TCL Home','Web']; // in the order of Buttons.CODES
 const HUE=['#ff6b6b','#ffd166','#06d6a0','#4cc9f0','#b388ff','#ff9f43'];
 const mix=(c,p)=>'rgb('+[1,3,5].map((at,i)=>Math.round(parseInt(c.slice(at,at+2),16)*p+[20,33,61][i]*(1-p)))+')'; // over the navy
 const hues=i=>`--c:${HUE[i]};--c14:${mix(HUE[i],.14)};--c42:${mix(HUE[i],.42)};--c50:${mix(HUE[i],.5)}`;
-// The RC833A on a 200x1000 body: [x,y,r] keys, then where each app button sits
-const DOTS=[[40,42,21],[100,42,3],[160,42,21],...[93,138,183,228].flatMap(y=>[[40,y,18],[100,y,18],[160,y,18]]),...[37,79,121,163].map(x=>[x,271,15]),[42,464,21],[158,464,21],[100,490,24],[42,517,21],[158,517,21],[100,570,21],[100,622,21],[100,368,76]];
-const AT=[[40,680],[100,680],[160,680],[40,740],[100,740],[160,740]];
+const ci=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const round=([x,y])=>`M${x-24} ${y}a24 24 0 1 1 48 0a24 24 0 1 1 -48 0z`;
+const half=([x,y],i,g=0)=>{const a=x-38-g,b=x+38+g,t=y-20-g,z=y+20+g,k=20+g;return i%2?`M${a} ${t}H${b-k}A${k} ${k} 0 0 1 ${b-k} ${z}H${a}Z`:`M${b} ${t}H${a+k}A${k} ${k} 0 0 0 ${a+k} ${z}H${b}Z`}; // half a pill, g wider all around
+/* Every remote motekey knows, drawn on a 200x1000 body. To add one: its six app buttons, as positions in NAMES, and its drawing.
+   look: how its app buttons are shaped, which is also how they look on the screen until the person picks another design.
+   dots: [x,y,r] keys. pad: the middle of the arrows. at: where the app buttons sit. shape: the outline of app button i. */
+const REMOTES={
+  RC833:{keys:[0,1,2,4,6,7],look:'pills',rx:32,pad:488,back:[42,606,23],home:[100,606,23],bars:[[19,137],643,46,106],colours:[318,8],r:20,
+    dots:[[42,58,24],[100,58,3],[160,58,24],...[120,171,222,272].flatMap(y=>[[42,y,20],[100,y,20],[160,y,20]]),...[37,79,121,163].map(x=>[x,318,17]),...[42,100,160].flatMap(x=>[[x,368,23],[x,606,23]]),[100,666,22],[100,726,22],[100,488,80]],
+    at:[782,828,874].flatMap(y=>[[60,y],[140,y]]),shape:half},
+  RC833A:{keys:[0,1,2,3,4,5],look:'dots',rx:14,pad:368,back:[42,464,21],home:[158,464,21],bars:[[21,137],548,42,96],colours:[271,7],r:24,
+    dots:[[40,42,21],[100,42,3],[160,42,21],...[93,138,183,228].flatMap(y=>[[40,y,18],[100,y,18],[160,y,18]]),...[37,79,121,163].map(x=>[x,271,15]),[42,464,21],[158,464,21],[100,490,24],[42,517,21],[158,517,21],[100,570,21],[100,622,21],[100,368,76]],
+    at:[[40,680],[100,680],[160,680],[40,740],[100,740],[160,740]],shape:round}};
+let R,KEYS; // the remote on screen, and the names of its app buttons
 const BY=$('by').innerHTML;
 const svg=(d,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const I={tv:svg('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>'),check:svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>',2.6),alert:svg('<path d="M12 7v6.5M12 17.4v.1"/>',3),
+const I={look:svg('<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><rect x="4" y="14" width="16" height="6" rx="3"/><path d="M12 14v6"/>'),tv:svg('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>'),check:svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>',2.6),alert:svg('<path d="M12 7v6.5M12 17.4v.1"/>',3),
  power:svg('<path d="M12 4v8M7 7a7 7 0 1 0 10 0"/>'),down:svg('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>'),play:svg('<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>'),menu:svg('<path d="M5 7h14M5 12h14M5 17h14"/>'),info:svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/>'),rem:svg('<rect x="7" y="2.5" width="10" height="19" rx="4"/><circle cx="12" cy="8" r="2"/><path d="M10.5 14.5h.01M13.5 14.5h.01M10.5 17.5h.01M13.5 17.5h.01"/>'),back:svg('<path d="M19 12H5m6-6-6 6 6 6"/>'),house:svg('<path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/>'),
  u:svg('<path d="m6 15 6-6 6 6"/>'),d:svg('<path d="m6 9 6 6 6-6"/>'),l:svg('<path d="m15 6-6 6 6 6"/>'),r:svg('<path d="m9 6 6 6-6 6"/>')};
 const start=JSON.parse(Native.start()); // {first, remote, version}
+// all: the package per button in NAMES, map: the same for the six on this remote.
 // b: 0 the menu row, 1 Update, 2 Release notes. map: the package each button opens. job: what the updater is busy with.
-const S={scene:'',ready:0,tour:0,b:0,notes:false,f:0,m:0,remote:start.remote,known:false,map:Array(6).fill(null),row:0,power:'on',upd:'idle',job:null,prog:0,have:start.version,next:'',news:[],mine:[],mineOf:'',who:null,apps:[],label:{},stamp:{}};
+const S={scene:'',ready:0,tour:0,b:0,notes:false,f:0,m:0,remote:start.remote,known:false,all:Array(NAMES.length).fill(null),map:Array(6).fill(null),look:'',row:0,power:'on',upd:'idle',job:null,prog:0,have:start.version,next:'',news:[],mine:[],mineOf:'',who:null,apps:[],label:{},stamp:{}};
 const rest=()=>{S.b=0;S.notes=false;return S.job||(S.known?'found':'idle')};
 const missing=a=>a&&!S.apps.includes(a), nm=a=>esc(S.label[a]||a);
 const letters=new Set(); // apps whose icon could not be read show their first letter
@@ -26,10 +38,9 @@ const badge=a=>!a?`<span class="app">${I.tv}</span>`:letters.has(a)?letter(a):`<
 document.addEventListener('error',e=>{const a=e.target.dataset&&e.target.dataset.a;if(a){letters.add(a);e.target.outerHTML=letter(a)}},true);
 const ok=t=>`<div class="hint"><span class="cap">OK</span>${t}</div>`;
 
-const ci=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
-// What lights up on the drawn remote for each press. Back and Home sit where they are on the RC833A.
-const wedge=d=>{const p=(r,t)=>{const a=(d+t)*Math.PI/180;return `${(100+r*Math.cos(a)).toFixed(1)} ${(368+r*Math.sin(a)).toFixed(1)}`};return `<path d="M${p(76,-43)}A76 76 0 0 1 ${p(76,43)}L${p(40,40)}A40 40 0 0 0 ${p(40,-40)}Z"/>`};
-const SPOT={up:[100,368,76,wedge(-90)],right:[100,368,76,wedge(0)],down:[100,368,76,wedge(90)],left:[100,368,76,wedge(180)],ok:[100,368,33],back:[42,464,21],home:[158,464,21],...Object.fromEntries(AT.map(([x,y],i)=>[i+1,[x,y,24,,HUE[i]]]))};
+// What lights up on the drawn remote for each press
+const wedge=d=>{const p=(r,t)=>{const a=(d+t)*Math.PI/180;return `${(100+r*Math.cos(a)).toFixed(1)} ${(R.pad+r*Math.sin(a)).toFixed(1)}`};return `<path d="M${p(76,-43)}A76 76 0 0 1 ${p(76,43)}L${p(40,40)}A40 40 0 0 0 ${p(40,-40)}Z"/>`};
+let SPOT;
 const spots=()=>Object.entries(SPOT).map(([k,[x,y,r,d,c]])=>`<g class="hit" data-hit="${k}" style="--c:${c||'#fff'}">${d||`<circle cx="${x}" cy="${y}" r="${r}"/>`}<circle class="wave" cx="${x}" cy="${y}" r="${r}"/></g>`).join('');
 function tap(k){ // the button dips and glows, and a ring spreads from it
   const g=$('mine').querySelector(`[data-hit="${k}"]`),[lit,wave]=g.children;
@@ -38,14 +49,24 @@ function tap(k){ // the button dips and glows, and a ring spreads from it
   lit.animate([{opacity:1,...dip},{opacity:1,transform:'none',offset:.35},{opacity:0,transform:'none'}],{duration:620,easing:'ease-out'});
   if(!still.matches)wave.animate([{opacity:.9,transform:'scale(1)'},{opacity:0,transform:`scale(${SPOT[k][2]>70?1.3:2.1})`}],{duration:620,easing:'cubic-bezier(.16,1,.3,1)'});
 }
-$('mine').innerHTML=`<svg viewBox="0 0 200 1000" aria-hidden="true"><rect width="200" height="1000" rx="14" fill="#53648f"/>${DOTS.map(d=>ci(...d,'#18223d')).join('')}${ci(100,368,33,'#2b3860')}${[21,137].map(x=>`<rect x="${x}" y="548" width="42" height="96" rx="21" fill="#18223d"/>`).join('')}${['#ff5d5d','#62c65b','#ffc94d','#5b8dff'].map((c,i)=>ci(37+i*42,271,7,c)).join('')}${AT.map(([x,y],i)=>`${ci(x,y,24,'#18223d')}<g class="a">${ci(x,y,24,HUE[i])}<circle class="halo" cx="${x}" cy="${y}" r="24"/></g>`).join('')}${spots()}</svg><span class="tag" hidden>${svg('<path d="m7 7.5 10 9-5 4.5V3l5 4.5-10 9"/>')}<b id="rname"></b></span>`;
-function fly(from){ // the remote's app buttons, or the big logo's dots, become the six dots
+function setRemote(model){
+  if(R===REMOTES[model])return;
+  const mid=S.scene==='pick';if(mid)closePick(false); // its button may not exist on the other remote
+  R=REMOTES[model];KEYS=R.keys.map(k=>NAMES[k]);const o=R.pad;
+  SPOT={up:[100,o,76,wedge(-90)],right:[100,o,76,wedge(0)],down:[100,o,76,wedge(90)],left:[100,o,76,wedge(180)],ok:[100,o,33],back:R.back,home:R.home,...Object.fromEntries(R.at.map((p,i)=>[i+1,[...p,R.r,`<path d="${R.shape(p,i)}"/>`,HUE[i]]]))};
+  const[bx,by,bw,bh]=R.bars,name=$('rname')?$('rname').textContent:'';
+  $('mine').innerHTML=`<svg viewBox="0 0 200 1000" aria-hidden="true"><rect width="200" height="1000" rx="${R.rx}" fill="#53648f"/>${R.dots.map(d=>ci(...d,'#18223d')).join('')}${ci(100,o,33,'#2b3860')}${bx.map(x=>`<rect x="${x}" y="${by}" width="${bw}" height="${bh}" rx="${bw/2}" fill="#18223d"/>`).join('')}${['#ff5d5d','#62c65b','#ffc94d','#5b8dff'].map((c,i)=>ci(37+i*42,...R.colours,c)).join('')}${R.at.map((p,i)=>{const d=R.shape(p,i);return`<path d="${d}" fill="#18223d"/><g class="a"><path d="${d}" fill="${HUE[i]}"/><path class="halo" d="${R.shape(p,i,2)}"/></g>`}).join('')}${spots()}</svg><span class="tag"${name?'':' hidden'}>${svg('<path d="m7 7.5 10 9-5 4.5V3l5 4.5-10 9"/>')}<b id="rname">${esc(name)}</b></span>`;
+  S.look=start.look||R.look;$('dots').innerHTML='';spread();
+}
+const spread=()=>{const map=R.keys.map(k=>S.all[k]);if(kept)kept=map;else S.map=map}; // the saved choices, onto this remote's buttons
+const P=()=>S.look==='pills';
+function fly(from){ // the remote's app buttons, or the big logo's dots, become the six on the screen
   if(still.matches||!from&&!S.remote)return;
   $('panel').animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],620); // the dots pass here first
-  from=from||AT.map(([x,y])=>[1624+x,150+y,24]);
+  const wide=P()&&!from&&R.look==='pills',W=P()?208.5:116,H=P()?104:116;from=from||R.at.map(([x,y])=>[1624+x,150+y,R.r]);
   $('dots').classList.add('flying');clearTimeout(landing);landing=setTimeout(()=>$('dots').classList.remove('flying'),300);
-  [...$('dots').children].forEach((k,i)=>{const cx=$('dots').offsetLeft+k.offsetLeft+116,cy=$('dots').offsetTop+k.offsetTop+116;
-    k.firstChild.animate([{transform:`translate(${from[i][0]-cx}px,${from[i][1]-cy}px) scale(${from[i][2]/116})`,backgroundColor:HUE[i]},{}],{duration:680,delay:i*28,fill:'backwards',easing:'cubic-bezier(.16,1,.3,1)'})});
+  [...$('dots').children].forEach((k,i)=>{const cx=$('dots').offsetLeft+k.offsetLeft+W,cy=$('dots').offsetTop+k.offsetTop+H;
+    k.firstChild.animate([{transform:`translate(${from[i][0]-cx}px,${from[i][1]-cy}px) scale(${from[i][2]/(wide?H:W)},${from[i][2]/H})`,backgroundColor:HUE[i]},{}],{duration:680,delay:i*28,fill:'backwards',easing:'cubic-bezier(.16,1,.3,1)'})});
 }
 // Big names shrink until they fit; only the longest get cut with …
 function fit(h){
@@ -67,6 +88,7 @@ function roll(el,text,on){
   el.edge=el.animate([{'--edge':1},{'--edge':1,offset:at},{'--edge':0,offset:Math.min(at+.04,.9)},{'--edge':0,offset:.97},{'--edge':1}],t);
 }
 function draw(){
+  $('stage').classList.toggle('pills',P());
   const seen=S.scene==='intro'&&S.beat||S.scene==='home'&&S.tour||S.remote&&(S.scene==='home'||S.scene==='menu'&&S.m===1);
   $('home').classList.toggle('unnamed',!!S.first);
   $('mine').className=(S.scene==='intro'?'all bare':S.f>5?'all':'')+(S.power==='on'||S.tour?'':' asleep')+(seen?'':S.scene==='pick'||S.scene==='done'||S.scene==='menu'&&S.m!==1?' away quick':' away');$('home').classList.toggle('solo',!S.remote&&!S.tour);
@@ -84,7 +106,7 @@ function draw(){
   $('foot').innerHTML=`<button tabindex="-1" data-f="6" class="pill${live?'':' bad'}${S.f===6?' on':''}">${st[1]}${st[0]}</button><button tabindex="-1" data-f="7" class="pill${S.f===7?' on':''}">${I.menu}Menu${S.known?'<i class="flag"></i>':''}</button>`;
   if(S.tour)$('foot').innerHTML=`<span class="steps">${[1,2,3,4].map(n=>`<i class="${n<=S.tour?'y':''}"></i>`).join('')}</span><span class="calm">${S.first?'Just practice. Nothing is saved yet.':'Just practice. Your own buttons stay as they are.'}</span>`;
   $('panel').innerHTML=panel();fit($('panel').querySelector('h2'));
-  const say=S.scene==='home'||S.scene==='menu'?[...$(S.scene==='menu'?'info':'panel').querySelectorAll('h2,p,li,.act.on')].map(e=>e.textContent).join('. '):S.scene==='intro'?[...$('intro').querySelectorAll('h2,p')].map(e=>e.textContent).join('. '):S.scene==='splash'?(S.why==='welcome'?'Welcome to motekey':'motekey'):S.scene==='pick'?opts()[S.row].label:S.scene!=='done'?'':[...$('done').querySelectorAll('h2,p')].map(e=>e.innerHTML.replace('<br>',' ')).join('. ');
+  const say=S.scene==='home'||S.scene==='menu'?[...$(S.scene==='menu'?'info':'panel').querySelectorAll('h2,p,li,.act.on,.look.on')].map(e=>e.textContent).join('. '):S.scene==='intro'?[...$('intro').querySelectorAll('h2,p')].map(e=>e.textContent).join('. '):S.scene==='splash'?(S.why==='welcome'?'Welcome to motekey':'motekey'):S.scene==='pick'?opts()[S.row].label:S.scene!=='done'?'':[...$('done').querySelectorAll('h2,p')].map(e=>e.innerHTML.replace('<br>',' ')).join('. ');
   if($('live').textContent!==say)$('live').textContent=say;
 }
 /* Tutorial: practice on the real screen. 1 move to YouTube, 2 open it, 3 choose an app, 4 press the button, 5 done.
@@ -121,7 +143,7 @@ function splash(why){
 }
 function land(){
   clearTimeout(landing2);if(S.scene!=='splash')return;
-  if(S.ready<3){landing2=setTimeout(land,60);return} // the apps are still being read
+  if(S.ready<7){landing2=setTimeout(land,60);return} // the apps and the remote are still being read
   if(S.why==='first')return intro(0);
   const st=$('stage').getBoundingClientRect(),k=st.width/1920,el=$('splash');
   el.getAnimations({subtree:true}).forEach(a=>a.finish());
@@ -142,9 +164,9 @@ function intro(beat){
 const hold=()=>{if(!kept)kept=S.map;S.map=Array(6).fill(null)}; // practice never touches the real buttons
 function startTour(from){hold();S.tour=1;S.f=0;show('home');fly(from)}
 function stopTour(){if(kept)S.map=kept;kept=null;if(!S.tour)return;S.tour=0;if(S.scene==='pick'||S.scene==='done')grow(false)}
-const nextKey=()=>S.scene!=='home'?null:S.tour===1?(S.f%3<2?'right':'up'):S.tour===2?'ok':S.tour===4?(S.power==='on'?GOAL+1:'ok'):null;
+const nextKey=()=>S.scene!=='home'?null:S.tour===1?(P()?(S.f%2?'left':S.f<GOAL?'down':'up'):S.f%3<2?'right':'up'):S.tour===2?'ok':S.tour===4?(S.power==='on'?GOAL+1:'ok'):null;
 function tourPanel(){const k=KEYS[GOAL];
-  return {1:`<h2>Six dots, six buttons</h2><p>Each dot is an app button on your remote. Go to <b>${k}</b> with the arrows.</p>`,
+  return {1:`${P()?'<h2>Six buttons</h2><p>These are the app buttons on your remote.':'<h2>Six dots, six buttons</h2><p>Each dot is an app button on your remote.'} Go to <b>${k}</b> with the arrows.</p>`,
     2:`<h2>Now open it</h2><p>Press <b>OK</b> to choose what the ${k} button opens.</p>`,
     4:`<h2>${nm(S.map[GOAL])} is set</h2><p>${S.power==='on'?`Try it: press the <b>${k}</b> button on your remote.`:`The button works once motekey is on. Press <b>OK</b> to go on.`}</p>`}[S.tour]+leave()}
 function tourPress(k){
@@ -153,9 +175,9 @@ function tourPress(k){
     if(k==='back'||k==='left'){S.tour=2;return closePick(false)}
     if(k==='ok'&&S.row>0){S.tour=4;return closePick(true)}
     const to=Math.max(0,Math.min(n-1,S.row+({up:-1,down:1}[k]||0)));if(to!==S.row){S.row=to;moveRow();draw()}return}
-  if(k==='back'){const w=S.first;stopTour();if(w)return splash('welcome');S.m=2;return show('menu')}
+  if(k==='back'){const w=S.first;stopTour();if(w)return splash('welcome');S.m=3;return show('menu')}
   if(S.tour===1){
-    const f=S.f,to=k==String(GOAL+1)?GOAL:{left:f%3?f-1:f,right:f%3<2?f+1:f,up:f<3?f:f-3,down:f<3?f+3:f}[k];
+    const f=S.f,to=k==String(GOAL+1)?GOAL:P()?{left:f%2?f-1:f,right:f%2?f:f+1,up:f<2?f:f-2,down:f<4?f+2:f}[k]:{left:f%3?f-1:f,right:f%3<2?f+1:f,up:f<3?f:f-3,down:f<3?f+3:f}[k];
     if(to===undefined)return;S.f=to;if(to===GOAL)S.tour=2;return draw()}
   if(S.tour===2&&k==='ok'){S.tour=3;return openPick()}
   if(S.tour===4&&(k==String(GOAL+1)||S.power!=='on'&&k==='ok')){S.tour=5;const a=S.map[GOAL];
@@ -186,15 +208,20 @@ function updates(){
     failed:`<h2>Not installed</h2><p>Android did not install the update. You still have ${v()}.</p>${ok('Try again')}`,
     confirm:`<h2>Almost done</h2><p>Confirm the installation on the next screen.</p>`}[S.upd];
 }
+const LOOKS=[['dots','Circles'],['pills','Pills']];
+const mini=v=>`<svg viewBox="0 0 256 150" aria-hidden="true">${HUE.map((c,i)=>{if(v==='dots')return`<circle cx="${40+i%3*88}" cy="${i<3?36:114}" r="32" fill="${c}"/>`;
+  const x=i%2?130:26,y=(i>>1)*52+2,h=42,q=h/2,w=100;return`<path fill="${c}" d="${i%2?`M${x} ${y}h${w-q}a${q} ${q} 0 0 1 0 ${h}h${q-w}z`:`M${x+w} ${y}h${q-w}a${q} ${q} 0 0 0 0 ${h}h${w-q}z`}"/>`}).join('')}</svg>`;
 function drawMenu(){
-  const rows=[[I.down,'Updates',`<em>${v()}</em>`],[I.rem,'Show remote',`<i class="sw${S.remote?' y':''}"></i>`],[I.play,'Tutorial',''],[I.info,'About','']];
+  const rows=[[I.down,'Updates',`<em>${v()}</em>`],[I.rem,'Show remote',`<i class="sw${S.remote?' y':''}"></i>`],[I.look,'Button design','<em></em>'],[I.play,'Tutorial',''],[I.info,'About','']];
   if(!$('items').children.length)$('items').innerHTML=rows.map((x,i)=>`<button class="item" tabindex="-1" data-m="${i}">${x[0]}<span>${x[1]}</span>${x[2]}</button>`).join('');
   [...$('items').children].forEach((b,i)=>b.classList.toggle('on',i===S.m&&!S.b));
   const up=$('items').children[0];up.classList.toggle('new',S.known);up.querySelector('span').textContent=S.known?'New update':'Updates';up.querySelector('em').textContent=S.known?S.next:S.have;
+  $('items').children[2].querySelector('em').textContent=P()?'Pills':'Circles';
   $('items').querySelector('.sw').classList.toggle('y',S.remote);
   if($('info').classList.contains('slim')&&S.m!==1&&!still.matches)$('info').animate([{opacity:0},{opacity:0,offset:.4},{opacity:1}],280);
-  $('info').classList.toggle('slim',S.m===1);$('info').classList.toggle('about',S.m===3);
+  $('info').classList.toggle('slim',S.m===1);$('info').classList.toggle('about',S.m===4);
   $('info').innerHTML=[updates,()=>`<h2>Remote is ${S.remote?'shown':'hidden'}</h2><p>${S.remote?'It stands next to your buttons and lights up the one you are on.</p>'+(S.who?`<p class="model">Model: TCL ${esc(S.who.model)}</p>`:''):'The main screen shows only your six buttons.</p>'}${ok(S.remote?'Hide it':'Show it')}`,
+    ()=>`<h2>Button design</h2><p>How your six buttons look on the main screen.</p><div class="looks">${LOOKS.map(([v,t],i)=>`<button class="look${S.b===i+1?' on':''}" tabindex="-1" data-b="${i+1}" aria-pressed="${S.look===v}">${mini(v)}<span>${S.look===v?I.check:''}${t}</span></button>`).join('')}</div>${S.b&&S.look===LOOKS[S.b-1][0]?'<div class="hint"><span class="cap">Back</span>Done</div>':ok(S.b?'Use '+LOOKS[S.b-1][1].toLowerCase():'Choose')}`,
     ()=>`<h2>Tutorial</h2><p>Set up a button in four small steps. It is only practice, so your own buttons stay as they are.</p>${ok('Start')}`,
     ()=>`<h2>motekey</h2><p>Hotkeys for your TV remote<br>Version ${v()}</p><p class="small">It cannot read your screen, and it goes online only to check for updates.</p><p class="small">github.com/razandtim/motekey</p>${BY}<p class="made">Developed by Razvan Andrei Timofte</p><p class="fine">An independent project, not affiliated with TCL, Google or any other brand.</p>`][S.m]();
 }
@@ -218,7 +245,7 @@ function moveRow(){
   $('say').innerHTML=`<h2>${a?nm(a):KEYS[S.f]}</h2><p>${a?`opens from the<br><b>${KEYS[S.f]}</b> button`:'does what the TV<br>normally does'}</p><div class="hint">${S.tour?(a?'<span class="cap">OK</span><span class="t">Choose '+nm(a)+'</span>':`<span class="cap down">${I.d}</span>Go down to an app you like`):`<span class="cap">Back</span><span class="t">${missing(cur)||!cur?'Leave it as it is':'Keep '+nm(cur)}</span>`}</div>`;
 }
 function grow(open){
-  const i=S.f,x=96+(i%3)*304,y=178+(i/3|0)*(232+34+(document.querySelector('.key').offsetHeight-232)),k=232/1680,el=$('field');
+  const i=S.f,x=P()?96+(i%2)*423+104.5:96+(i%3)*304,y=P()?178+(i/2|0)*236:178+(i/3|0)*(232+34+(document.querySelector('.key').offsetHeight-232)),k=(P()?208:232)/1680,el=$('field');
   const small=`translate(${x+680}px,${y+300}px) scale(${k})`; el.style.setProperty('--c',HUE[i]);
   el.getAnimations().forEach(a=>a.cancel()); el.style.visibility=open?'visible':'hidden';
   if(still.matches)return;
@@ -227,7 +254,7 @@ function grow(open){
 }
 function show(s){S.scene=s;for(const n of['home','menu','pick','done','splash','intro'])$(n).classList.toggle('off',n!==s);draw()}
 function openPick(){S.row=Math.max(0,opts().findIndex(o=>o.app===S.map[S.f]));drawRows();grow(true);show('pick')}
-function closePick(save){if(save){S.map[S.f]=opts()[S.row].app;if(!S.tour)Native.set(S.f,S.map[S.f],S.label[S.map[S.f]]||null)}grow(false);show('home')}
+function closePick(save){if(save){S.map[S.f]=opts()[S.row].app;if(!S.tour){const k=R.keys[S.f];S.all[k]=S.map[S.f];Native.set(k,S.map[S.f],S.label[S.map[S.f]]||null)}}grow(false);show('home')}
 /* Hold OK on Updates: what is new in the version you have, with a little dance of the logo */
 const onUpdates=()=>S.scene==='menu'&&!S.m&&!S.tour&&S.upd!=='mine'&&S.upd!=='confirm'&&S.job!=='loading';
 function mine(u){
@@ -248,6 +275,10 @@ function press(k,light=true){
     if(k==='up'&&S.row>0){S.row--;moveRow();draw()} if(k==='down'&&S.row<n-1){S.row++;moveRow();draw()}
     if(k==='ok')closePick(true); if(k==='back'||k==='left')closePick(false); return}
   if(S.scene==='menu'){
+    if(S.m===2&&S.b){
+      if(k==='ok'){S.look=LOOKS[S.b-1][0];start.look=S.look===R.look?'':S.look;Native.look(start.look)}else if(k==='back'||k==='left')S.b=k==='left'?S.b-1:0;else if(k==='right')S.b=2;
+      return draw()}
+    if(S.m===2&&(k==='ok'||k==='right')){S.b=P()?2:1;return draw()}
     if(S.b){
       if(k==='ok'){if(S.b===1)return update();S.notes=!S.notes;return draw()}
       if(k==='back'&&S.notes)S.notes=false;
@@ -256,11 +287,11 @@ function press(k,light=true){
       if(!S.b)S.notes=false;return draw()}
     if(S.m===0&&S.upd==='found'&&(k==='ok'||k==='right')){S.b=1;return draw()}
     if(k==='back'||k==='left'){S.upd=rest();return show('home')}
-    if(k==='ok'){if(S.m===0)return update();if(S.m===1){S.remote=!S.remote;Native.showRemote(S.remote);draw()}if(S.m===2)startTour();return}
-    const to=Math.max(0,Math.min(3,S.m+({up:-1,down:1}[k]||0)));if(to!==S.m){S.upd=rest();S.m=to;draw()}return}
+    if(k==='ok'){if(S.m===0)return update();if(S.m===1){S.remote=!S.remote;Native.showRemote(S.remote);draw()}if(S.m===3)startTour();return}
+    const to=Math.max(0,Math.min(4,S.m+({up:-1,down:1}[k]||0)));if(to!==S.m){S.upd=rest();S.m=to;draw()}return}
   if(k==='back')return goodbye();
   if(k==='ok')return S.f<6?openPick():S.f===6?setTimeout(()=>Native.settings(),220):(S.m=0,show('menu'));
-  const f=S.f,to={left:f<6?(f%3?f-1:f):6,right:f<6?(f%3<2?f+1:f):7,up:f<3?f:f<6?f-3:f-3,down:f<3?f+3:f<6?(f===3?6:7):f}[k];
+  const f=S.f,to=(P()?{left:f<6?(f%2?f-1:f):6,right:f<6?(f%2?f:f+1):7,up:f<2?f:f-2,down:f<6?f+2:f}:{left:f<6?(f%3?f-1:f):6,right:f<6?(f%3<2?f+1:f):7,up:f<3?f:f<6?f-3:f-3,down:f<3?f+3:f<6?(f===3?6:7):f})[k];
   if(to!==undefined&&to!==f){S.f=to;draw()}
 }
 $('stage').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -271,7 +302,9 @@ const news={ // what the updater says
   found:u=>{S.known=true;S.next=u.version;S.news=u.notes;return 'found'}, latest:()=>{S.known=false;return 'latest'},
   loading:u=>{S.prog=u.step;return 'loading'}, cancelled:()=>'found'};
 window.motekey={
-  press,mine,hold(){if(onUpdates())Native.notes()},
+  press,mine,
+  app(k){const i=R.keys.indexOf(k);if(i>=0)press(String(i+1))}, // an app button, as its position in NAMES
+  hold(){if(onUpdates())Native.notes()},
   apps(list){ // [{pkg, label, stamp}] of everything that can be opened
     list.sort((a,b)=>a.label.localeCompare(b.label));letters.clear();
     const was=S.scene==='pick'?opts()[S.row].app:null;
@@ -280,9 +313,12 @@ window.motekey={
     S.ready|=1;if(S.scene)draw()},
   buttons(list){ // [{pkg, label}] per button, as saved
     const map=list.map(b=>b.pkg||null);for(const b of list)if(b.pkg&&!S.apps.includes(b.pkg))S.label[b.pkg]=b.label||b.pkg;
-    if(kept)kept=map;else S.map=map;S.ready|=2;if(S.scene)draw()},
+    S.all=map;spread();S.ready|=2;if(S.scene)draw()},
   power(p){if(p!==S.power){S.power=p;if(S.scene)draw()}},
-  remote(who){S.who=who;$('rname').textContent=who?who.name:'';$('rname').parentNode.hidden=!who;if(S.scene)draw()},
+  remote(who){
+    const known=who&&REMOTES[who.model];if(known&&who.model!==start.model)Native.model(start.model=who.model);
+    if(known)setRemote(who.model);else if(!start.model)setRemote(S.all[3]||S.all[5]?'RC833A':'RC833'); // buttons only the RC833A has are set
+    S.ready|=4;S.who=who;$('rname').textContent=who?who.name:'';$('rname').parentNode.hidden=!who;if(S.scene)draw()},
   update(u){ // quiet: the check made when motekey opens, which only speaks up when there is something new
     if(u.quiet&&(u.is!=='found'||S.job||S.upd!=='idle'))return;
     S.job=u.is==='loading'?'loading':null;const now=news[u.is]?news[u.is](u):u.is;if(S.upd!=='mine')S.upd=now;if(S.scene)draw()},
@@ -292,6 +328,7 @@ window.motekey={
 // Measured from the layout: in a WebView, innerWidth can still be in the TV's own pixels when the page starts
 const size=()=>{const{clientWidth:w,clientHeight:h}=document.body,k=Math.min(w/1920,h/1080);$('stage').style.transform=`translate(${(w-1920*k)/2}px,${(h-1080*k)/2}px) scale(${k})`};
 new ResizeObserver(size).observe(document.body);size();
+setRemote(REMOTES[start.model]?start.model:'RC833');
 Native.ready();
 document.fonts.load('600 32px Outfit').catch(()=>{}).then(()=>splash(start.first?'first':'open'));
 }

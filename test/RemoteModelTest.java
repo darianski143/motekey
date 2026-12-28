@@ -13,6 +13,8 @@ public class RemoteModelTest {
         check("BT_RC833A_B5", "RC833A");
         check("RC833A", "RC833A");
         check("bt_rc833a_b5", "RC833A");
+        check("BT_RC833_U1", "RC833");
+        check("BT_RC833_A1", "RC833");
         check("Living room", null);
         check("SRC1234", null);
         check("WH-1000XM4", null);

@@ -9,17 +9,22 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 
 /**
- * The 6 app buttons. Key codes were captured from a TCL 50C6K with the RC833A remote.
+ * The app buttons of every remote motekey knows. A remote has six of them; which ones, and where they sit, is in screen.js.
+ * The RC833A's codes were captured from a TCL 50C6K. The RC833's (TCL Home, Web, 4065) come from a TCL 55C655,
+ * https://github.com/Gathin23/cleanyourtv/pull/2830
  * Only the main process reads and writes the choices (see Link), so the two processes never disagree.
  */
 final class Buttons {
-    /** In the order the remote and the screen show them. */
-    static final int[] CODES = {4062, 4099, 190, 4057, 4020, 4141};
+    /** Netflix, Prime Video, YouTube, Media Player, TCL Channel, Disney+, TCL Home, Web. screen.js counts on this order: only add at the end. */
+    static final int[] CODES = {4062, 4099, 190, 4057, 4020, 4141, 4137, 4159};
+    /** Some RC833 remotes send this for YouTube. It is the same button, so it shares YouTube's choice. */
+    private static final int YOUTUBE_TOO = 4065;
 
     private Buttons() {}
 
-    /** Position of this app button, or -1 for any other key. */
+    /** Position of this app button in CODES, or -1 for any other key. */
     static int indexOf(int code) {
+        if (code == YOUTUBE_TOO) code = 190;
         for (int i = 0; i < CODES.length; i++) if (CODES[i] == code) return i;
         return -1;
     }

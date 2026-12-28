@@ -189,7 +189,7 @@ public class MainActivity extends Activity {
                 sendButtons();
                 sendPower();
             } else if (m.what == Link.KEY && pageReady) {
-                press(String.valueOf(m.arg1 + 1), true);
+                tell("app", m.arg1);
             }
         }
     });
@@ -316,7 +316,8 @@ public class MainActivity extends Activity {
     private final class Native {
         @JavascriptInterface public String start() throws JSONException {
             return new JSONObject().put("first", !prefs().getBoolean("welcomed", false))
-                .put("remote", prefs().getBoolean("remote", true)).put("turn", prefs().getInt("turn", 0)).put("version", Updater.installedVersion(MainActivity.this)).toString();
+                .put("remote", prefs().getBoolean("remote", true)).put("turn", prefs().getInt("turn", 0))
+                .put("model", prefs().getString("model", "")).put("look", prefs().getString("look", "")).put("version", Updater.installedVersion(MainActivity.this)).toString();
         }
 
         @JavascriptInterface public void ready() {
@@ -351,6 +352,10 @@ public class MainActivity extends Activity {
         /** Which start animation comes next. */
         @JavascriptInterface public void turn(int next) { prefs().edit().putInt("turn", next).apply(); }
         @JavascriptInterface public void showRemote(boolean show) { prefs().edit().putBoolean("remote", show).apply(); }
+        /** The remote seen last, so the right one is drawn at once next time. */
+        @JavascriptInterface public void model(String model) { prefs().edit().putString("model", model).apply(); }
+        /** "dots" or "pills", or empty to follow the remote. */
+        @JavascriptInterface public void look(String look) { prefs().edit().putString("look", look).apply(); }
         @JavascriptInterface public void check() { updater.check(false); }
         @JavascriptInterface public void install() { updater.install(); }
         @JavascriptInterface public void notes() { updater.mine(); }
