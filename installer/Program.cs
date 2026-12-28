@@ -187,7 +187,7 @@ namespace Motekey
                     case "releases": answer["all"] = await installer.Releases(); break;
                     case "history":
                         var history = await installer.History();
-                        if (history == "") using (var r = new StreamReader(Resource("CHANGELOG.md"))) history = r.ReadToEnd(); // ours, up to this version
+                        if (!history.Contains("\n## " + Assembly.GetExecutingAssembly().GetName().Version.ToString(2) + ",")) using (var r = new StreamReader(Resource("CHANGELOG.md"))) history = r.ReadToEnd(); // offline, or GitHub does not know this version yet: ours
                         answer["all"] = history;
                         break;
                     case "use": installer.Use(arg("version")); break;
