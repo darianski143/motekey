@@ -31,12 +31,12 @@ They need `git`, a GitHub account and [adb](https://developer.android.com/tools/
 ```bash
 gh repo fork razandtim/motekey --clone
 cd motekey
-git fetch upstream
+git fetch upstream +chromecast:refs/remotes/upstream/chromecast
 git switch -c chromecast-report upstream/chromecast
 cp docs/reports/chromecast-template.md docs/reports/chromecast.md
 ```
 
-No GitHub CLI? Press **Fork** on GitHub and untick "Copy the main branch only". Clone the fork, then run `git remote add upstream https://github.com/razandtim/motekey.git` and go on from `git fetch upstream`.
+No GitHub CLI? Press **Fork** on GitHub and untick "Copy the main branch only". Clone the fork, then run `git remote add upstream https://github.com/razandtim/motekey.git` and go on from the `git fetch` line.
 
 ## 2. Connect to the Chromecast
 
@@ -148,7 +148,7 @@ The base must be **`chromecast`**, not `main`.
 To get our next build and questions later:
 
 ```bash
-git fetch upstream
+git fetch upstream +chromecast:refs/remotes/upstream/chromecast
 git merge upstream/chromecast
 ```
 
