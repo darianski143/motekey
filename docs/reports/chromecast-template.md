@@ -53,7 +53,15 @@ Filled in from [chromecast-test.md](../chromecast-test.md). No addresses, serial
 
 ## Netflix (step 6)
 
-Waiting for the next build.
+| Test | yes, no or not tested | What happened |
+|---|---|---|
+| 1. The white remote with two buttons | | |
+| 2. Netflix jumps to its button | | |
+| 3. Netflix opens only the chosen app | | |
+| 4. After a restart | | |
+| 5. Zoom, Circles and Pills | | |
+
+**The motekey lines from the log:**
 
 ## Anything else you noticed
 

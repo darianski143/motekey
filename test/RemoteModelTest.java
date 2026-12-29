@@ -15,6 +15,11 @@ public class RemoteModelTest {
         check("bt_rc833a_b5", "RC833A");
         check("BT_RC833_U1", "RC833");
         check("BT_RC833_A1", "RC833");
+        check("Chromecast Remote", "Chromecast");
+        check("Living room Chromecast", null); // the Chromecast itself, not its remote
+        if (!"Chromecast".equals(RemoteModel.of("Any name", 0x18d1, 0x9450))) throw new AssertionError("Chromecast by number");
+        if (RemoteModel.of("Any name", 0x18d1, 1) != null) throw new AssertionError("another Google device");
+        if (!"RC833".equals(RemoteModel.of("BT_RC833_U1", 1, 2))) throw new AssertionError("TCL by name");
         check("Living room", null);
         check("SRC1234", null);
         check("WH-1000XM4", null);

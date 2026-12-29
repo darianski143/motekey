@@ -92,9 +92,11 @@ Copy only the lines about that button. A `START` line can name what they are wat
 
 ## 5. Try motekey with the YouTube button
 
-Use the trial version, **[motekey 1.1](https://github.com/razandtim/motekey/releases/tag/v1.1)**. It does not know this remote yet, so it shows **six** buttons and the wrong drawing. Ignore that. Its YouTube button uses the same key, 190, so it may already work.
+Use the trial version, **[motekey 1.2](https://github.com/razandtim/motekey/releases/tag/v1.2)**. It knows this remote: it should draw it, close up, with its **two** app buttons.
 
-**On Windows:** download `motekey-installer.zip` from that page, unzip it and open `motekey-installer.exe`. Click the logo, then the motekey version, find 1.1 and choose **Try 1.1**. At the end, choose **Keep them on**, because you still need Wireless debugging.
+If that page does not exist yet, use [motekey 1.1](https://github.com/razandtim/motekey/releases/tag/v1.1) and leave out step 6. It works for the YouTube button, but it shows six buttons and the wrong drawing. Update to 1.2 later, over it.
+
+**On Windows:** download `motekey-installer.zip` from that page, unzip it and open `motekey-installer.exe`. Click the logo, then the motekey version, find 1.2 and choose **Try 1.2**. At the end, choose **Keep them on**, because you still need Wireless debugging.
 
 **On a Mac or Linux**, download `motekey.apk` from that page, then:
 
@@ -116,7 +118,7 @@ Now test. For each line write **yes**, **no** or **not tested**, and what happen
 2. While motekey is on screen, pressing **YouTube** on the remote jumps to its YouTube button.
 3. Choose another app for YouTube. Leave motekey with Home and press **YouTube**. The chosen app opens, and YouTube does **not** open as well.
 4. The same from inside another app, such as while a video plays.
-5. **Netflix** still opens Netflix. This version does not touch it, so it should.
+5. With **TV default** chosen for it, **Netflix** still opens Netflix.
 6. Holding **volume up** still raises the volume smoothly, and one press is still one step.
 7. Back, Home, Mute, the arrows and the Assistant button work as before.
 8. Restart the Chromecast (**Settings > System > Restart**). Without opening motekey, wait a minute and press **YouTube**. The chosen app opens.
@@ -128,9 +130,21 @@ adb logcat -d -s motekey
 adb shell dumpsys accessibility | grep -iE "bound services|enabled services"
 ```
 
-## 6. Netflix: wait for our next build
+## 6. Netflix, with motekey 1.2
 
-This part needs a new version, which we make from your answers. We will write here, and in your pull request, when it is ready. Then the test is short: choose an app for Netflix, press it, and see if that app opens, Netflix opens, or both.
+This is the big question. Google may keep this button for itself, and then motekey cannot change it. That is a useful answer too.
+
+1. motekey draws the white remote with two buttons, **YouTube** and **Netflix**. The remote's name at the bottom is the one from step 4.
+2. While motekey is on screen, press **Netflix** on the remote. Does it jump to the Netflix button, or does Netflix open?
+3. Choose another app for Netflix. Leave with Home and press **Netflix**. Does the chosen app open, does Netflix open, or both? If both, which one stays on screen?
+4. The same after a restart.
+5. In **Menu > Button design**, try **Zoom**, **Circles** and **Pills**. Does each one look right and move smoothly?
+
+Right after step 3, add this to the report:
+
+```bash
+adb logcat -d -s motekey | tail -5
+```
 
 ## 7. Send the report
 
@@ -145,7 +159,7 @@ gh pr create --repo razandtim/motekey --base chromecast --title "Test report: Ch
 
 The base must be **`chromecast`**, not `main`.
 
-To get our next build and questions later:
+To get our later changes and questions:
 
 ```bash
 git fetch upstream +chromecast:refs/remotes/upstream/chromecast

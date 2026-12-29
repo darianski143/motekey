@@ -9,6 +9,7 @@ public class ButtonsTest {
         int[] rc833a = {4062, 4099, 190, 4057, 4020, 4141}, rc833 = {4062, 4099, 4065, 4020, 4137, 4159}, at = {0, 1, 2, 4, 6, 7};
         for (int i = 0; i < 6; i++) check(rc833a[i], i);
         for (int i = 0; i < 6; i++) check(rc833[i], at[i]);
+        check(191, 0); // Netflix on the Chromecast remote
         check(24, -1); // volume up
         check(3, -1);  // home
         System.out.println("button tests OK");

@@ -354,7 +354,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void showRemote(boolean show) { prefs().edit().putBoolean("remote", show).apply(); }
         /** The remote seen last, so the right one is drawn at once next time. */
         @JavascriptInterface public void model(String model) { prefs().edit().putString("model", model).apply(); }
-        /** "dots" or "pills", or empty to follow the remote. */
+        /** "zoom", "dots" or "pills", or empty to follow the remote. */
         @JavascriptInterface public void look(String look) { prefs().edit().putString("look", look).apply(); }
         @JavascriptInterface public void check() { updater.check(false); }
         @JavascriptInterface public void install() { updater.install(); }

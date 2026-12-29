@@ -9,9 +9,10 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 
 /**
- * The app buttons of every remote motekey knows. A remote has six of them; which ones, and where they sit, is in screen.js.
+ * The app buttons of every remote motekey knows. Which of them a remote has, and where they sit, is in screen.js.
  * The RC833A's codes were captured from a TCL 50C6K. The RC833's (TCL Home, Web, 4065) come from a TCL 55C655,
  * https://github.com/Gathin23/cleanyourtv/pull/2830
+ * The Chromecast's (190, 191) come from https://github.com/simbasjungles/free-my-tv/pull/485
  * Only the main process reads and writes the choices (see Link), so the two processes never disagree.
  */
 final class Buttons {
@@ -19,17 +20,20 @@ final class Buttons {
     static final int[] CODES = {4062, 4099, 190, 4057, 4020, 4141, 4137, 4159};
     /** Some RC833 remotes send this for YouTube. It is the same button, so it shares YouTube's choice. */
     private static final int YOUTUBE_TOO = 4065;
+    /** The Chromecast remote's Netflix button. The same button as a TCL remote's, so it shares its choice. */
+    private static final int NETFLIX_TOO = 191;
 
     private Buttons() {}
 
     /** Position of this app button in CODES, or -1 for any other key. */
     static int indexOf(int code) {
         if (code == YOUTUBE_TOO) code = 190;
+        if (code == NETFLIX_TOO) code = 4062;
         for (int i = 0; i < CODES.length; i++) if (CODES[i] == code) return i;
         return -1;
     }
 
-    /** YouTube's code, 190, is also "button 3" on some game controllers. Only a controller has sticks. */
+    /** The codes 190 and 191 are also "button 3" and "button 4" on some game controllers. Only a controller has sticks. */
     static boolean fromController(KeyEvent event) {
         InputDevice d = event.getDevice();
         return d != null && d.getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_JOYSTICK) != null;
