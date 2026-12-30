@@ -158,3 +158,13 @@ mHdmiCecVolumeControlEnabled=false
 ```
 
 Our guess, not tested: volume steps asked for by an app do not move the volume on this setup, so adding steps from motekey may not be able to fix this here. We also saw no steps from motekey in the log at all, and do not know why.
+
+## Held volume, motekey 1.2.1
+
+1. One press, one step: yes
+2. Press, then hold up: yes, smooth. The log shows steps about 50 ms apart, all from `android/WindowManager`.
+3. Press, then hold down: yes, smooth, also about 50 ms apart. The hold came about 1 second after holding up, so inside the 2 seconds and without a first press. The full "wait 5 seconds, press, then hold" was not seen in the log for volume down.
+4. YouTube and Netflix after 5 seconds: yes, SmartTube and Stremio opened
+5. YouTube right after volume: YouTube itself opened, as expected (about 1.3 seconds after the volume press)
+6. YouTube 5 seconds later: yes, SmartTube opened again
+- Is it good enough to live with, in the person's own words: "E destul de bun" ("It's good enough")
