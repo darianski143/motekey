@@ -90,3 +90,71 @@ KEYCODE_MACRO_1=com.google.android.apps.tv.launcherx/com.google.android.apps.tv.
 
 - The volume problem in test 6 is the main finding. `KeyService` returns `false` for the volume keys, so motekey does not swallow them itself. Our guess, not tested: Android stops repeating a held key when an accessibility service filters key events.
 - Mute, Volume up, Volume down and Input all reach the Chromecast as key events on this remote.
+
+## Held volume, second round
+
+- motekey version: 1.2 (the same `motekey.apk` as in the release), on
+- Remote (step 3): `UP` comes when the button is let go, not right away
+- A, home screen: steps from motekey / from others / seen: 0 / 2 / 1 (held 4.6 s)
+- B, video playing: steps from motekey / from others / seen: 0 / 2 / 1 (held 3.4 s)
+- motekey off: steps from motekey / from others / seen: 0 / 19 / smooth (held 1.6 s)
+- 5 steps from outside (step 6), moved by: 0. Sent three times. In the two rounds that were watched, no volume bar appeared. `streamVolume` was 2 before and after every round.
+- Sound comes from, and whose volume bar: the Chromecast is connected to a monitor without speakers, so nothing can be heard. "Seen" above means the volume bar, which is the Chromecast's own.
+- Netflix after a restart: yes. Stremio was chosen for Netflix and it opened, without opening motekey first.
+- Zoom and Circles: both look right
+
+The lines from steps 3, 4, 5 and 7:
+
+Step 3. The presses were recorded during A and B, with `getevent -lt` running the whole time:
+
+```
+A  [ 746.216884] /dev/input/event4: EV_KEY  KEY_VOLUMEUP  DOWN
+A  [ 750.820448] /dev/input/event4: EV_KEY  KEY_VOLUMEUP  UP
+B  [ 853.946325] /dev/input/event4: EV_KEY  KEY_VOLUMEUP  DOWN
+B  [ 857.378198] /dev/input/event4: EV_KEY  KEY_VOLUMEUP  UP
+```
+
+Step 4, A. On the TV's clock, `DOWN` was at about 12:02:06.56 and `UP` at about 12:02:11.16, so one step comes with the press and one with the release:
+
+```
+12:02:06:692 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+12:02:11:140 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+```
+
+Step 4, B. `DOWN` at about 12:03:54.26, `UP` at about 12:03:57.69:
+
+```
+12:03:54:415 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+12:03:57:697 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+```
+
+Step 5, motekey off. 19 lines, the first 6 and the last 2:
+
+```
+12:06:05:144 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+12:06:05:402 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+12:06:05:446 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+12:06:05:499 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+12:06:05:574 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+12:06:05:646 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+12:06:06:565 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+12:06:06:656 adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_RAISE flags:0x1005) from android/WindowManager uid:1000
+```
+
+Step 6. Android did get these steps, 5 lines like this each time:
+
+```
+12:07:35:873 adjustStreamVolume(stream:STREAM_MUSIC dir:ADJUST_RAISE flags:0x1) from com.android.server.media
+```
+
+Step 7:
+
+```
+mFixedVolumeDevices=0x800,0x200000
+mFullVolumeDevices=0x40000,0x40001
+absolute volume devices=
+adjust-only absolute volume devices=
+mHdmiCecVolumeControlEnabled=false
+```
+
+Our guess, not tested: volume steps asked for by an app do not move the volume on this setup, so adding steps from motekey may not be able to fix this here. We also saw no steps from motekey in the log at all, and do not know why.
